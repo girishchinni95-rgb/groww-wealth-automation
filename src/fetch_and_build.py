@@ -24,7 +24,7 @@ from datetime import datetime, timezone, timedelta
 from pathlib import Path
 from typing import Any
 
-from analyzer import analyze_stock_series, analyze_mutual_fund, enrich_bonds
+from analyzer import analyze_stock_series, analyze_mutual_fund, enrich_bonds, compute_intraday_plan
 from config import (
     INDICES,
     STOCKS_AND_ETFS,
@@ -290,6 +290,33 @@ def build_market_data() -> dict[str, Any]:
 
     stocks_sorted = sorted(stocks_out, key=sort_key, reverse=True)
 
+    # Real intraday ORB + VWAP + Floor Pivot setups (reuses saved 15m & daily bundles — zero extra API calls!)
+    intraday_out = []
+    for s in stocks_sorted:
+        ck = s.get("chart_key") or safe_chart_key(s["symbol"])
+        cp = CHARTS_DIR / f"{ck}.json"
+        day_bars: list[list[float]] = []
+        prev_daily: list[float] | None = None
+        if cp.exists():
+            try:
+                cb = json.loads(cp.read_text(encoding="utf-8"))
+                day_bars = cb.get("1d") or []
+                d_all = cb.get("1m") or cb.get("6m") or []
+                if len(d_all) >= 2:
+                    prev_daily = d_all[-2]
+            except Exception:
+                pass
+        intraday_out.append(compute_intraday_plan(s, day_bars, prev_daily))
+
+    # Sort intraday: actionable BUY/SELL first by volume descending, then NO TRADE
+    def _intra_sort(x: dict[str, Any]) -> tuple[int, int]:
+        prio = 0 if x["action"] == "BUY (LONG)" else (1 if x["action"] == "SELL (SHORT)" else 2)
+        return (prio, -int(x.get("volume", 0)))
+
+    intraday_out.sort(key=_intra_sort)
+    intra_buys = sum(1 for x in intraday_out if x["action"] == "BUY (LONG)")
+    intra_sells = sum(1 for x in intraday_out if x["action"] == "SELL (SHORT)")
+
     mkt_status = nse_market_status(now_ist)
     vix = next((i for i in indices_out if i["symbol"] == "^INDIAVIX"), None)
 
@@ -314,9 +341,12 @@ def build_market_data() -> dict[str, Any]:
             "buy_signals": buy_count,
             "hold_signals": hold_count,
             "caution_signals": exit_count,
+            "intraday_buy": intra_buys,
+            "intraday_sell": intra_sells,
         },
         "indices": indices_out,
         "stocks": stocks_sorted,
+        "intraday": intraday_out,
         "mutual_funds": mfs_out,
         "bonds": bonds_out,
         "horizon_playbook": HORIZON_PLAYBOOK,

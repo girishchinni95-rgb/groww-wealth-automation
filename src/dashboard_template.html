@@ -44,6 +44,10 @@
         </div>
 
         <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          <button id="groww-conn-btn" onclick="openGrowwModal()" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-[var(--content)] border border-[var(--border)] hover:opacity-90 transition cursor-pointer" title="Connect your official Groww account via local bridge">
+            <span id="groww-dot" class="w-2 h-2 rounded-full bg-[var(--muted-foreground)]"></span>
+            <span id="groww-lbl">Groww API</span>
+          </button>
           <button id="sync-btn" onclick="refreshLiveJson(true)" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-[var(--content)] border border-[var(--border)] hover:opacity-90 transition cursor-pointer" title="Fetch latest live market_data.json">
             ↻ Live
           </button>
@@ -56,7 +60,8 @@
       <!-- NAVIGATION TABS -->
       <nav id="tab-bar" class="flex gap-1 overflow-x-auto tab-scroll -mb-px" aria-label="Main sections">
         <button data-tab="explore" onclick="switchTab('explore')" class="tab-btn px-3 py-2 text-xs sm:text-sm font-semibold border-b-2 transition whitespace-nowrap cursor-pointer">Live Market</button>
-        <button data-tab="signals" onclick="switchTab('signals')" class="tab-btn px-3 py-2 text-xs sm:text-sm font-semibold border-b-2 transition whitespace-nowrap cursor-pointer">Entry &amp; Exit Signals</button>
+        <button data-tab="intraday" onclick="switchTab('intraday')" class="tab-btn px-3 py-2 text-xs sm:text-sm font-semibold border-b-2 transition whitespace-nowrap cursor-pointer">Intraday (Buy/Sell)</button>
+        <button data-tab="signals" onclick="switchTab('signals')" class="tab-btn px-3 py-2 text-xs sm:text-sm font-semibold border-b-2 transition whitespace-nowrap cursor-pointer">Swing &amp; Long</button>
         <button data-tab="mutuals" onclick="switchTab('mutuals')" class="tab-btn px-3 py-2 text-xs sm:text-sm font-semibold border-b-2 transition whitespace-nowrap cursor-pointer">Mutual Funds</button>
         <button data-tab="bonds" onclick="switchTab('bonds')" class="tab-btn px-3 py-2 text-xs sm:text-sm font-semibold border-b-2 transition whitespace-nowrap cursor-pointer">Bonds &amp; FD</button>
         <button data-tab="planner" onclick="switchTab('planner')" class="tab-btn px-3 py-2 text-xs sm:text-sm font-semibold border-b-2 transition whitespace-nowrap cursor-pointer">1M–5Y Plan &amp; Calcs</button>
@@ -260,7 +265,100 @@
       </div>
     </section>
 
-    <!-- TAB 2: ENTRY & EXIT SIGNALS -->
+    <!-- TAB 1B: INTRADAY (MIS BUY / SELL / TRIGGER SL / REAL GROWW CONNECT) -->
+    <section id="tab-intraday" class="tab-panel hidden space-y-4 fade-in">
+      <!-- Real Risk & Groww Bridge Status Bar -->
+      <div class="p-4 rounded-2xl bg-[var(--card)] border border-[var(--border)] flex flex-wrap items-center justify-between gap-3">
+        <div class="space-y-1 min-w-0">
+          <div class="flex items-center gap-2 flex-wrap">
+            <h2 class="text-sm sm:text-base font-bold">Real Intraday (MIS) Buy / Sell Scanner</h2>
+            <span id="intra-bridge-badge" class="px-2 py-0.5 rounded-full text-xs font-semibold bg-[var(--content)] border border-[var(--border)] text-[var(--muted-foreground)]">Groww Bridge: Checking…</span>
+          </div>
+          <p class="text-xs text-[var(--muted-foreground)]"><strong>Honest Risk Warning:</strong> Intraday carries high loss risk (~9/10 retail traders lose money per SEBI). Never trade without a <strong>Stop-Loss Trigger</strong>, risk max <strong>1% per trade</strong>, and <strong>exit by 3:05–3:10 PM IST</strong> (Groww charges ₹59 auto square-off after 3:20 PM).</p>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <button onclick="checkGrowwBridge()" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-[var(--content)] border border-[var(--border)] hover:opacity-90 cursor-pointer">↻ Check Bridge</button>
+          <button onclick="openGrowwModal()" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 cursor-pointer">Connect Groww</button>
+        </div>
+      </div>
+
+      <!-- 4 Simple Daily Intraday Rules -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-2.5 text-xs">
+        <div class="p-3 rounded-xl bg-[var(--card)] border border-[var(--border)]">
+          <div class="font-bold text-[var(--warning)]">09:15 – 09:30 AM IST</div>
+          <div class="text-[var(--muted-foreground)] mt-0.5"><strong>DO NOT TRADE.</strong> Mark the 1st 15m candle High &amp; Low (ORB).</div>
+        </div>
+        <div class="p-3 rounded-xl bg-[var(--card)] border border-[var(--border)]">
+          <div class="font-bold text-[var(--success)]">09:30 – 10:15 AM IST</div>
+          <div class="text-[var(--muted-foreground)] mt-0.5"><strong>BEST BUY/SELL WINDOW.</strong> Buy &gt; VWAP + ORB High; Sell &lt; VWAP + ORB Low.</div>
+        </div>
+        <div class="p-3 rounded-xl bg-[var(--card)] border border-[var(--border)]">
+          <div class="font-bold text-[var(--error)]">ALWAYS SET SL TRIGGER</div>
+          <div class="text-[var(--muted-foreground)] mt-0.5">Place <strong>SL / OCO Bracket</strong> immediately after entry. Max 1% capital risk.</div>
+        </div>
+        <div class="p-3 rounded-xl bg-[var(--card)] border border-[var(--border)]">
+          <div class="font-bold text-[var(--primary)]">03:05 – 03:10 PM IST</div>
+          <div class="text-[var(--muted-foreground)] mt-0.5"><strong>EXIT ALL MIS POSITIONS</strong> before Groww's 3:20 PM auto square-off (₹59 fee).</div>
+        </div>
+      </div>
+
+      <!-- Intraday Controls & 1% Risk Sizer -->
+      <div class="p-3.5 rounded-xl bg-[var(--card)] border border-[var(--border)] grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5 items-end text-xs">
+        <div class="lg:col-span-2">
+          <label class="block text-[var(--muted-foreground)] mb-1">Search NSE Stock</label>
+          <input id="intra-search" type="text" placeholder="Search ITC, SBI, ICICI, Eternal…" oninput="renderIntraday()" class="w-full px-3 py-1.5 rounded-lg bg-[var(--content)] border border-[var(--border)] text-[var(--foreground)]" />
+        </div>
+        <div>
+          <label class="block text-[var(--muted-foreground)] mb-1">Signal Filter</label>
+          <select id="intra-filter" onchange="renderIntraday()" class="w-full px-2.5 py-1.5 rounded-lg bg-[var(--content)] border border-[var(--border)] text-[var(--foreground)] cursor-pointer">
+            <option value="all">All Stocks</option>
+            <option value="buy">BUY (Long) Only</option>
+            <option value="sell">SELL (Short) Only</option>
+            <option value="wait">NO TRADE (Choppy)</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-[var(--muted-foreground)] mb-1">Your Capital (₹)</label>
+          <input id="intra-cap" type="number" min="2000" step="5000" value="25000" oninput="renderIntraday()" class="w-full px-2.5 py-1.5 rounded-lg bg-[var(--content)] border border-[var(--border)] text-[var(--foreground)] tabular-nums font-semibold" />
+        </div>
+        <div>
+          <label class="block text-[var(--muted-foreground)] mb-1">Max Risk / Trade (%)</label>
+          <select id="intra-riskpct" onchange="renderIntraday()" class="w-full px-2.5 py-1.5 rounded-lg bg-[var(--content)] border border-[var(--border)] text-[var(--foreground)] cursor-pointer font-semibold">
+            <option value="0.5">0.5% (Ultra Safe)</option>
+            <option value="1" selected>1.0% (Recommended)</option>
+            <option value="2">2.0% (Aggressive)</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Intraday Scanner Table -->
+      <div class="rounded-xl bg-[var(--card)] border border-[var(--border)] overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-xs sm:text-sm">
+            <thead class="bg-[var(--content)] text-[var(--muted-foreground)] border-b border-[var(--border)] text-xs">
+              <tr>
+                <th class="py-2.5 px-3">Stock / Setup</th>
+                <th class="py-2.5 px-3">Action</th>
+                <th class="py-2.5 px-3 text-right">LTP / VWAP</th>
+                <th class="py-2.5 px-3 text-right">Entry Trigger</th>
+                <th class="py-2.5 px-3 text-right">Target 1 / T2</th>
+                <th class="py-2.5 px-3 text-right">Trigger SL</th>
+                <th class="py-2.5 px-3 text-right">Qty (Risk)</th>
+                <th class="py-2.5 px-3 text-right">Net @T1 (after fees)</th>
+                <th class="py-2.5 px-3 text-right">Order</th>
+              </tr>
+            </thead>
+            <tbody id="intraday-tbody" class="divide-y divide-[var(--border)]"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="px-3.5 py-2.5 rounded-xl bg-[var(--card)] border border-[var(--border)] text-xs text-[var(--muted-foreground)]">
+        <strong>Real Groww Intraday Fees Included:</strong> Brokerage (lower of ₹20 or 0.1%/order, min ₹5), STT 0.025% (sell), Stamp Duty 0.003% (buy), NSE Txn 0.00297%, SEBI/IPFT 0.0002%, + 18% GST. Never risk more than you can calmly afford to lose.
+      </div>
+    </section>
+
+    <!-- TAB 2: SWING & LONG SIGNALS -->
     <section id="tab-signals" class="tab-panel hidden space-y-4 fade-in">
       <div class="p-3.5 rounded-xl bg-[var(--card)] border border-[var(--border)] flex flex-wrap items-center gap-2.5">
         <input id="sig-search" type="text" placeholder="Search stock, ETF, sector…" oninput="renderSignals()" class="flex-1 min-w-[180px] px-3 py-1.5 rounded-lg text-xs sm:text-sm bg-[var(--content)] border border-[var(--border)] text-[var(--foreground)] focus:outline-none focus:border-[var(--primary)]" />
@@ -783,6 +881,118 @@
     </div>
   </div>
 
+  <!-- REAL GROWW ORDER TICKET (CONNECTED TO LOCAL OFFICIAL GROWW BRIDGE) -->
+  <div id="order-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-3 modal-backdrop" onclick="if(event.target===this) closeOrderModal()">
+    <div class="w-full max-w-lg max-h-[92vh] overflow-y-auto rounded-2xl bg-[var(--card)] border border-[var(--border)] p-4 sm:p-5 space-y-3.5 text-xs">
+      <div class="flex items-start justify-between gap-2">
+        <div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <h2 id="ord-title" class="text-base font-bold">Real Order Ticket</h2>
+            <span id="ord-bridge-tag" class="px-2 py-0.5 rounded-full font-semibold bg-[var(--content)] border border-[var(--border)]">Offline</span>
+          </div>
+          <p id="ord-sub" class="text-[var(--muted-foreground)] mt-0.5"></p>
+        </div>
+        <button onclick="closeOrderModal()" class="px-2.5 py-1 rounded-lg font-semibold bg-[var(--content)] border border-[var(--border)] cursor-pointer">✕</button>
+      </div>
+
+      <!-- BUY / SELL Toggle -->
+      <div class="grid grid-cols-2 gap-1.5">
+        <button id="ord-side-buy" onclick="setOrdSide('BUY')" class="py-2 rounded-lg font-bold cursor-pointer bg-[var(--success)] text-[var(--primary-foreground)]">BUY (Long)</button>
+        <button id="ord-side-sell" onclick="setOrdSide('SELL')" class="py-2 rounded-lg font-bold cursor-pointer bg-[var(--content)] text-[var(--foreground)] border border-[var(--border)]">SELL (Short / Exit)</button>
+      </div>
+
+      <div class="grid grid-cols-2 gap-2.5">
+        <div>
+          <label class="block text-[var(--muted-foreground)] mb-1">Product</label>
+          <select id="ord-product" onchange="updateOrderTicketFees()" class="w-full px-2.5 py-1.5 rounded-lg bg-[var(--content)] border border-[var(--border)] text-[var(--foreground)] font-semibold">
+            <option value="MIS" selected>MIS — Intraday (exit ≤3:10 PM)</option>
+            <option value="CNC">CNC — Delivery (hold days/yrs)</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-[var(--muted-foreground)] mb-1">Order Type</label>
+          <select id="ord-type" onchange="updateOrderTicketFees()" class="w-full px-2.5 py-1.5 rounded-lg bg-[var(--content)] border border-[var(--border)] text-[var(--foreground)] font-semibold">
+            <option value="LIMIT" selected>LIMIT (Recommended)</option>
+            <option value="SL">SL — Stop-Loss Limit</option>
+            <option value="SL_M">SL_M — Stop-Loss Market</option>
+            <option value="MARKET">MARKET (Instant)</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-[var(--muted-foreground)] mb-1">Quantity (Shares)</label>
+          <input id="ord-qty" type="number" min="1" value="10" oninput="updateOrderTicketFees()" class="w-full px-2.5 py-1.5 rounded-lg bg-[var(--content)] border border-[var(--border)] text-[var(--foreground)] tabular-nums font-bold" />
+        </div>
+        <div>
+          <label class="block text-[var(--muted-foreground)] mb-1">Entry Price (₹)</label>
+          <input id="ord-price" type="number" min="0.05" step="0.05" oninput="updateOrderTicketFees()" class="w-full px-2.5 py-1.5 rounded-lg bg-[var(--content)] border border-[var(--border)] text-[var(--foreground)] tabular-nums font-bold" />
+        </div>
+        <div>
+          <label class="block text-[var(--muted-foreground)] mb-1">Stop-Loss Trigger (₹)</label>
+          <input id="ord-sl" type="number" min="0.05" step="0.05" oninput="updateOrderTicketFees()" class="w-full px-2.5 py-1.5 rounded-lg bg-[var(--content)] border border-[var(--border)] text-[var(--error)] tabular-nums font-bold" />
+        </div>
+        <div>
+          <label class="block text-[var(--muted-foreground)] mb-1">Target 1 (₹)</label>
+          <input id="ord-t1" type="number" min="0.05" step="0.05" oninput="updateOrderTicketFees()" class="w-full px-2.5 py-1.5 rounded-lg bg-[var(--content)] border border-[var(--border)] text-[var(--success)] tabular-nums font-bold" />
+        </div>
+      </div>
+
+      <!-- Exact Groww Fees & True Net Profit -->
+      <div class="p-3 rounded-xl bg-[var(--content)] border border-[var(--border)] space-y-1.5 tabular-nums">
+        <div class="flex justify-between"><span class="text-[var(--muted-foreground)]">Order Value</span><strong id="ord-val">—</strong></div>
+        <div class="flex justify-between"><span class="text-[var(--muted-foreground)]">Groww Brokerage + STT + Stamp + GST</span><strong id="ord-fees" class="text-[var(--warning)]">—</strong></div>
+        <div class="flex justify-between border-t border-[var(--border)] pt-1.5"><span>TRUE Net Profit @ Target 1</span><strong id="ord-net-t1" class="text-[var(--success)]">—</strong></div>
+        <div class="flex justify-between"><span>TRUE Net Loss @ Stop-Loss Trigger</span><strong id="ord-net-sl" class="text-[var(--error)]">—</strong></div>
+      </div>
+
+      <label class="flex items-start gap-2 cursor-pointer text-[var(--muted-foreground)]">
+        <input id="ord-confirm" type="checkbox" class="mt-0.5 accent-[var(--primary)]" />
+        <span>I checked the live price, Stop-Loss trigger, and real Groww charges above. I understand intraday carries real risk of loss.</span>
+      </label>
+
+      <div id="ord-msg" class="text-xs font-semibold min-h-[16px]"></div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+        <button onclick="submitGrowwOrder()" class="py-2.5 rounded-xl font-bold bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 cursor-pointer">Send Order via Groww API</button>
+        <a id="ord-groww-ext" href="https://groww.in/stocks" target="_blank" rel="noopener noreferrer" class="text-center py-2.5 rounded-xl font-semibold bg-[var(--content)] border border-[var(--border)] hover:opacity-90">Place Manually on Groww ↗</a>
+      </div>
+      <button onclick="submitGrowwOCO()" class="w-full py-2 rounded-lg font-semibold bg-[var(--content)] border border-[var(--border)] hover:opacity-90 cursor-pointer">Attach OCO Bracket (Target + Stop-Loss Trigger) to Open Position</button>
+    </div>
+  </div>
+
+  <!-- CONNECT OFFICIAL GROWW ACCOUNT MODAL -->
+  <div id="groww-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-3 modal-backdrop" onclick="if(event.target===this) closeGrowwModal()">
+    <div class="w-full max-w-lg max-h-[92vh] overflow-y-auto rounded-2xl bg-[var(--card)] border border-[var(--border)] p-4 sm:p-5 space-y-3 text-xs">
+      <div class="flex items-start justify-between gap-2">
+        <div>
+          <h2 class="text-base font-bold">Connect Your Real Groww Account (Official API)</h2>
+          <p class="text-[var(--muted-foreground)] mt-0.5">Safe local bridge — your Groww keys stay ONLY on your computer, never on GitHub.</p>
+        </div>
+        <button onclick="closeGrowwModal()" class="px-2.5 py-1 rounded-lg font-semibold bg-[var(--content)] border border-[var(--border)] cursor-pointer">✕</button>
+      </div>
+
+      <div id="groww-status-box" class="p-3 rounded-xl bg-[var(--content)] border border-[var(--border)]">Checking local bridge (http://127.0.0.1:8765)…</div>
+
+      <div class="p-3 rounded-xl bg-[var(--content)] border border-[var(--border)] space-y-2">
+        <div class="font-bold">Simple 4-Step Setup (Official Groww Trade API)</div>
+        <ol class="list-decimal list-inside space-y-1.5 text-[var(--muted-foreground)]">
+          <li>Go to <strong>groww.in/trade-api</strong> → sign in → generate your <strong>API Key &amp; Secret</strong> (Free Trial ₹0 covers orders &amp; holdings; ₹499+GST/mo or ₹4,999+GST/yr adds live data).</li>
+          <li><strong>SEBI Rule (from Apr 2026):</strong> In Groww API Keys dashboard, click <strong>Add static IP</strong> and whitelist your IP (or deploy on <strong>Groww Cloud</strong>). Daily 2FA login is required.</li>
+          <li>On your computer, unzip this project and run:
+            <pre class="mt-1 p-2 rounded bg-[var(--card)] border border-[var(--border)] text-[var(--foreground)] overflow-x-auto">pip install growwapi
+cp .env.example .env   # add your own keys locally
+python3 src/groww_bridge.py</pre>
+          </li>
+          <li>Keep <strong>GROWW_DRY_RUN=true</strong> first to test orders safely; switch to <strong>false</strong> only when ready to trade real money (default safety cap ₹25,000/order).</li>
+        </ol>
+      </div>
+
+      <div class="flex gap-2">
+        <button onclick="checkGrowwBridge()" class="flex-1 py-2 rounded-lg font-bold bg-[var(--primary)] text-[var(--primary-foreground)] cursor-pointer">Re-Check Connection</button>
+        <a href="https://groww.in/trade-api/docs/python-sdk" target="_blank" rel="noopener noreferrer" class="px-3 py-2 rounded-lg font-semibold bg-[var(--content)] border border-[var(--border)]">Groww API Docs ↗</a>
+      </div>
+    </div>
+  </div>
+
   <script>
     let DATA = __MARKET_DATA_JSON__;
 
@@ -869,6 +1079,7 @@
         if (fresh && fresh.stocks && fresh.stocks.length) {
           DATA = fresh;
           renderExplore();
+          renderIntraday();
           renderSignals();
           renderMFs();
           renderBonds();
@@ -2150,6 +2361,265 @@
       resizeTimer = setTimeout(() => { renderTerminal(); }, 150);
     });
 
+    // ============================================================
+    // 8. REAL INTRADAY (MIS) SCANNER & OFFICIAL GROWW BRIDGE CLIENT
+    // ============================================================
+    const BRIDGE_URL = 'http://127.0.0.1:8765';
+    let bridgeState = { online: false, connected: false, dry_run: true, error: '' };
+    let ordSymbol = null;
+    let ordSide = 'BUY';
+
+    function estimateGrowwFeesJS(buyVal, sellVal, product) {
+      const brokOne = v => v <= 0 ? 0 : Math.max(Math.min(20, v * 0.001), Math.min(5, v * 0.025));
+      const brok = brokOne(buyVal) + brokOne(sellVal);
+      const turnover = buyVal + sellVal;
+      const stt = product === 'MIS' ? sellVal * 0.00025 : turnover * 0.001;
+      const stamp = buyVal * (product === 'MIS' ? 0.00003 : 0.00015);
+      const exch = turnover * 0.0000297;
+      const sebi = turnover * 0.000002;
+      const gst = 0.18 * (brok + exch + sebi);
+      return { brok, stt, stamp, exch: exch + sebi, gst, total: brok + stt + stamp + exch + sebi + gst };
+    }
+
+    function intraBadgeStyle(act) {
+      if (act.startsWith('BUY')) return 'background: rgba(16,185,129,0.16); color: var(--success); border: 1px solid rgba(16,185,129,0.35);';
+      if (act.startsWith('SELL')) return 'background: rgba(239,68,68,0.16); color: var(--error); border: 1px solid rgba(239,68,68,0.35);';
+      return 'background: rgba(245,158,11,0.13); color: var(--warning); border: 1px solid rgba(245,158,11,0.28);';
+    }
+
+    function renderIntraday() {
+      const list = DATA.intraday || [];
+      const q = (document.getElementById('intra-search')?.value || '').trim().toLowerCase();
+      const flt = document.getElementById('intra-filter')?.value || 'all';
+      const cap = Math.max(1000, Number(document.getElementById('intra-cap')?.value) || 25000);
+      const riskPct = Number(document.getElementById('intra-riskpct')?.value) || 1;
+      const maxRiskRs = cap * (riskPct / 100);
+
+      const filtered = list.filter(x => {
+        if (flt === 'buy' && !x.action.startsWith('BUY')) return false;
+        if (flt === 'sell' && !x.action.startsWith('SELL')) return false;
+        if (flt === 'wait' && x.action !== 'NO TRADE') return false;
+        if (q && !(x.name + x.symbol + (x.sector || '')).toLowerCase().includes(q)) return false;
+        return true;
+      });
+
+      const tbody = document.getElementById('intraday-tbody');
+      if (!tbody) return;
+      tbody.innerHTML = filtered.length ? filtered.map(x => {
+        const riskPs = Math.max(0.05, x.risk_per_share || (x.price * 0.005));
+        const qtyByRisk = Math.floor(maxRiskRs / riskPs);
+        const qtyByCap = Math.floor(cap / Math.max(1, x.price));
+        const qty = x.symbol === 'LIQUIDBEES.NS' ? 0 : Math.max(1, Math.min(qtyByRisk, qtyByCap));
+        const isSell = x.action.startsWith('SELL');
+        const buyVal = isSell ? x.target1 * qty : x.entry_trigger * qty;
+        const sellVal = isSell ? x.entry_trigger * qty : x.target1 * qty;
+        const fees = qty > 0 ? estimateGrowwFeesJS(buyVal, sellVal, 'MIS').total : 0;
+        const grossT1 = qty * Math.abs(x.target1 - x.entry_trigger);
+        const netT1 = grossT1 - fees;
+        const defSide = isSell ? 'SELL' : 'BUY';
+
+        return `
+          <tr class="hover:bg-[var(--content)] transition">
+            <td class="py-2.5 px-3">
+              <div class="font-semibold text-xs sm:text-sm">${x.name}</div>
+              <div class="text-xs text-[var(--muted-foreground)] wrap-cell max-w-[230px]">${x.reason}</div>
+              <div class="text-xs text-[var(--muted-foreground)] mt-0.5">⏰ ${x.entry_window}</div>
+            </td>
+            <td class="py-2.5 px-3"><span class="px-2 py-0.5 rounded-full text-xs font-bold" style="${intraBadgeStyle(x.action)}">${x.action}</span></td>
+            <td class="py-2.5 px-3 text-right tabular-nums text-xs">
+              <div class="font-bold">₹${x.price.toFixed(2)}</div>
+              <div class="text-[var(--muted-foreground)]">VWAP ₹${x.vwap.toFixed(1)}</div>
+            </td>
+            <td class="py-2.5 px-3 text-right tabular-nums text-xs font-bold">₹${x.entry_trigger.toFixed(2)}</td>
+            <td class="py-2.5 px-3 text-right tabular-nums text-xs text-[var(--success)] font-semibold">₹${x.target1.toFixed(2)}<div class="text-[var(--muted-foreground)] font-normal">T2 ₹${x.target2.toFixed(2)}</div></td>
+            <td class="py-2.5 px-3 text-right tabular-nums text-xs text-[var(--error)] font-bold">₹${x.sl_trigger.toFixed(2)}</td>
+            <td class="py-2.5 px-3 text-right tabular-nums text-xs">${qty ? qty + ' sh' : '—'}<div class="text-[var(--muted-foreground)]">Risk ₹${Math.round(qty * riskPs)}</div></td>
+            <td class="py-2.5 px-3 text-right tabular-nums text-xs font-bold ${pctCls(netT1)}">${qty ? fmtINR(netT1, 0) : '—'}<div class="text-[var(--muted-foreground)] font-normal">Fees ₹${Math.round(fees)}</div></td>
+            <td class="py-2.5 px-3 text-right">
+              ${qty ? `<button onclick="openOrderModal('${x.symbol}','${defSide}')" class="px-2.5 py-1 rounded-md text-xs font-bold cursor-pointer ${defSide === 'SELL' ? 'bg-[var(--error)]' : 'bg-[var(--primary)]'} text-[var(--primary-foreground)]">${defSide === 'SELL' ? 'SELL' : 'BUY'}</button>` : '—'}
+            </td>
+          </tr>`;
+      }).join('') : `<tr><td colspan="9" class="py-6 text-center text-xs text-[var(--muted-foreground)]">No stocks match filter.</td></tr>`;
+    }
+
+    async function checkGrowwBridge() {
+      const hdrDot = document.getElementById('groww-dot');
+      const hdrLbl = document.getElementById('groww-lbl');
+      const badge = document.getElementById('intra-bridge-badge');
+      const box = document.getElementById('groww-status-box');
+      const ordTag = document.getElementById('ord-bridge-tag');
+      try {
+        const ctrl = new AbortController();
+        const t = setTimeout(() => ctrl.abort(), 2200);
+        const res = await fetch(`${BRIDGE_URL}/status`, { signal: ctrl.signal });
+        clearTimeout(t);
+        const st = await res.json();
+        bridgeState = { online: true, connected: !!st.groww_connected, dry_run: !!st.dry_run, error: st.error || '', max_val: st.max_order_value_inr };
+        const txt = st.dry_run ? 'Groww DRY-RUN' : (st.groww_connected ? 'Groww LIVE' : 'Bridge Ready (Add .env)');
+        const col = st.groww_connected && !st.dry_run ? 'var(--success)' : 'var(--warning)';
+        if (hdrDot) hdrDot.style.background = col;
+        if (hdrLbl) hdrLbl.textContent = txt;
+        if (badge) { badge.textContent = `● ${txt}`; badge.style.color = col; }
+        if (ordTag) { ordTag.textContent = txt; ordTag.style.color = col; }
+        if (box) box.innerHTML = `<div class="font-bold" style="color:${col}">● Local Bridge Online (http://127.0.0.1:8765)</div>
+          <div class="text-[var(--muted-foreground)] mt-1">SDK: <strong>${st.sdk_installed ? 'Installed' : 'Missing (pip install growwapi)'}</strong> • Connected: <strong>${st.groww_connected ? 'Yes' : 'No'}</strong> • Mode: <strong>${st.dry_run ? 'DRY RUN (Safe)' : 'REAL MONEY LIVE'}</strong> • Cap: ₹${Number(st.max_order_value_inr || 25000).toLocaleString('en-IN')}/order</div>
+          ${st.error ? `<div class="mt-1 text-[var(--warning)]">${st.error}</div>` : ''}`;
+      } catch (e) {
+        bridgeState = { online: false, connected: false, dry_run: true, error: 'Bridge not running on this computer' };
+        if (hdrDot) hdrDot.style.background = 'var(--muted-foreground)';
+        if (hdrLbl) hdrLbl.textContent = 'Groww API';
+        if (badge) { badge.textContent = '○ Local Bridge Offline (Manual Groww Mode)'; badge.style.color = 'var(--muted-foreground)'; }
+        if (ordTag) { ordTag.textContent = 'Manual / Bridge Offline'; ordTag.style.color = 'var(--muted-foreground)'; }
+        if (box) box.innerHTML = `<div class="font-bold">○ Local Bridge Not Running on This Device</div>
+          <div class="text-[var(--muted-foreground)] mt-0.5">To place direct real orders inside this dashboard, start <code class="px-1 rounded bg-[var(--card)] border border-[var(--border)]">python3 src/groww_bridge.py</code> on your own computer with your Groww API keys in <code class="px-1 rounded bg-[var(--card)] border border-[var(--border)]">.env</code>. Otherwise use <strong>Open on Groww ↗</strong> on any stock.</div>`;
+      }
+    }
+
+    function openGrowwModal() {
+      checkGrowwBridge();
+      const el = document.getElementById('groww-modal');
+      el.classList.remove('hidden'); el.classList.add('flex');
+    }
+    function closeGrowwModal() {
+      const el = document.getElementById('groww-modal');
+      el.classList.add('hidden'); el.classList.remove('flex');
+    }
+
+    function openOrderModal(symbol, side = 'BUY') {
+      const x = (DATA.intraday || []).find(i => i.symbol === symbol);
+      const s = DATA.stocks.find(i => i.symbol === symbol);
+      if (!s) return;
+      ordSymbol = symbol;
+      document.getElementById('ord-title').textContent = `${s.name} (${symbol.replace('.NS','')})`;
+      document.getElementById('ord-sub').textContent = x ? `${x.action} • ${x.entry_window} • Exit ≤3:10 PM IST` : `Live LTP ₹${s.price.toFixed(2)}`;
+      document.getElementById('ord-groww-ext').href = s.groww_url || 'https://groww.in/stocks';
+      const cap = Math.max(1000, Number(document.getElementById('intra-cap')?.value) || 25000);
+      const riskPct = Number(document.getElementById('intra-riskpct')?.value) || 1;
+      const entry = x ? x.entry_trigger : s.price;
+      const sl = x ? x.sl_trigger : s.stop_loss;
+      const t1 = x ? x.target1 : s.target1;
+      const riskPs = Math.max(0.05, Math.abs(entry - sl));
+      const qty = Math.max(1, Math.min(Math.floor((cap * riskPct / 100) / riskPs), Math.floor(cap / Math.max(1, entry))));
+      document.getElementById('ord-qty').value = qty;
+      document.getElementById('ord-price').value = entry.toFixed(2);
+      document.getElementById('ord-sl').value = sl.toFixed(2);
+      document.getElementById('ord-t1').value = t1.toFixed(2);
+      document.getElementById('ord-confirm').checked = false;
+      document.getElementById('ord-msg').textContent = '';
+      setOrdSide(side);
+      checkGrowwBridge();
+      const el = document.getElementById('order-modal');
+      el.classList.remove('hidden'); el.classList.add('flex');
+    }
+    function closeOrderModal() {
+      const el = document.getElementById('order-modal');
+      el.classList.add('hidden'); el.classList.remove('flex');
+    }
+    function setOrdSide(side) {
+      ordSide = side;
+      document.getElementById('ord-side-buy').className = side === 'BUY' ? 'py-2 rounded-lg font-bold cursor-pointer bg-[var(--success)] text-[var(--primary-foreground)]' : 'py-2 rounded-lg font-bold cursor-pointer bg-[var(--content)] text-[var(--foreground)] border border-[var(--border)]';
+      document.getElementById('ord-side-sell').className = side === 'SELL' ? 'py-2 rounded-lg font-bold cursor-pointer bg-[var(--error)] text-[var(--primary-foreground)]' : 'py-2 rounded-lg font-bold cursor-pointer bg-[var(--content)] text-[var(--foreground)] border border-[var(--border)]';
+      updateOrderTicketFees();
+    }
+    function updateOrderTicketFees() {
+      const qty = Math.max(1, parseInt(document.getElementById('ord-qty').value || '1', 10));
+      const entry = parseFloat(document.getElementById('ord-price').value || '0');
+      const sl = parseFloat(document.getElementById('ord-sl').value || '0');
+      const t1 = parseFloat(document.getElementById('ord-t1').value || '0');
+      const product = document.getElementById('ord-product').value;
+      const buyVal = ordSide === 'BUY' ? entry * qty : t1 * qty;
+      const sellVal = ordSide === 'BUY' ? t1 * qty : entry * qty;
+      const fees = estimateGrowwFeesJS(buyVal, sellVal, product);
+      const grossT1 = (ordSide === 'BUY' ? (t1 - entry) : (entry - t1)) * qty;
+      const grossSL = (ordSide === 'BUY' ? (sl - entry) : (entry - sl)) * qty;
+      const netT1 = grossT1 - fees.total;
+      const feesSL = estimateGrowwFeesJS(ordSide === 'BUY' ? entry * qty : sl * qty, ordSide === 'BUY' ? sl * qty : entry * qty, product).total;
+      const netSL = grossSL - feesSL;
+      document.getElementById('ord-val').textContent = fmtINR(entry * qty, 0);
+      document.getElementById('ord-fees').textContent = `${fmtINR(fees.total, 2)} (Brok ₹${fees.brok.toFixed(0)} + STT ₹${fees.stt.toFixed(0)} + GST ₹${fees.gst.toFixed(0)})`;
+      const t1El = document.getElementById('ord-net-t1');
+      t1El.textContent = `${netT1 >= 0 ? '+' : ''}${fmtINR(netT1, 0)}`;
+      t1El.className = netT1 >= 0 ? 'text-[var(--success)]' : 'text-[var(--error)]';
+      document.getElementById('ord-net-sl').textContent = `${netSL >= 0 ? '+' : ''}${fmtINR(netSL, 0)}`;
+    }
+
+    async function submitGrowwOrder() {
+      const msg = document.getElementById('ord-msg');
+      if (!document.getElementById('ord-confirm').checked) {
+        msg.textContent = '⚠ Please tick the risk confirmation box first.';
+        msg.className = 'text-xs font-semibold text-[var(--warning)]';
+        return;
+      }
+      if (!bridgeState.online) {
+        msg.textContent = '○ Local Groww bridge is offline — start `python3 src/groww_bridge.py` locally or click "Place Manually on Groww ↗".';
+        msg.className = 'text-xs font-semibold text-[var(--warning)]';
+        return;
+      }
+      const payload = {
+        symbol: ordSymbol,
+        side: ordSide,
+        product: document.getElementById('ord-product').value,
+        order_type: document.getElementById('ord-type').value,
+        quantity: parseInt(document.getElementById('ord-qty').value || '1', 10),
+        price: parseFloat(document.getElementById('ord-price').value || '0'),
+        trigger_price: parseFloat(document.getElementById('ord-sl').value || '0'),
+        est_ltp: parseFloat(document.getElementById('ord-price').value || '0'),
+      };
+      msg.textContent = 'Sending order to local Groww bridge…';
+      msg.className = 'text-xs font-semibold text-[var(--muted-foreground)]';
+      try {
+        const res = await fetch(`${BRIDGE_URL}/order`, {
+          method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload),
+        });
+        const j = await res.json();
+        if (j.ok) {
+          msg.textContent = j.dry_run ? `✓ DRY RUN OK: ${j.payload.transaction_type} ${j.payload.quantity} ${j.payload.trading_symbol} (${j.payload.product})` : `✓ LIVE GROWW ORDER SENT! ID: ${j.response?.groww_order_id || 'OK'}`;
+          msg.className = 'text-xs font-semibold text-[var(--success)]';
+        } else {
+          msg.textContent = `✕ Error: ${j.error || 'Rejected'}`;
+          msg.className = 'text-xs font-semibold text-[var(--error)]';
+        }
+      } catch (e) {
+        msg.textContent = `✕ Bridge error: ${e.message}`;
+        msg.className = 'text-xs font-semibold text-[var(--error)]';
+      }
+    }
+
+    async function submitGrowwOCO() {
+      const msg = document.getElementById('ord-msg');
+      if (!bridgeState.online) {
+        msg.textContent = '○ Start `python3 src/groww_bridge.py` locally to attach real OCO Target + Stop-Loss brackets.';
+        msg.className = 'text-xs font-semibold text-[var(--warning)]';
+        return;
+      }
+      const qty = parseInt(document.getElementById('ord-qty').value || '1', 10);
+      const exitSide = ordSide === 'BUY' ? 'SELL' : 'BUY';
+      const payload = {
+        symbol: ordSymbol,
+        quantity: qty,
+        net_position_quantity: qty,
+        exit_side: exitSide,
+        target_price: parseFloat(document.getElementById('ord-t1').value || '0'),
+        sl_trigger: parseFloat(document.getElementById('ord-sl').value || '0'),
+      };
+      try {
+        const res = await fetch(`${BRIDGE_URL}/oco`, {
+          method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload),
+        });
+        const j = await res.json();
+        if (j.ok) {
+          msg.textContent = j.dry_run ? `✓ DRY RUN OCO OK: Target ₹${payload.target_price} + SL ₹${payload.sl_trigger}` : `✓ OCO Bracket LIVE on Groww!`;
+          msg.className = 'text-xs font-semibold text-[var(--success)]';
+        } else {
+          msg.textContent = `✕ OCO Error: ${j.error || 'Rejected'}`;
+          msg.className = 'text-xs font-semibold text-[var(--error)]';
+        }
+      } catch (e) {
+        msg.textContent = `✕ Bridge error: ${e.message}`;
+        msg.className = 'text-xs font-semibold text-[var(--error)]';
+      }
+    }
+
     // INIT
     updateLiveMarketClock();
     setInterval(updateLiveMarketClock, 30000);
@@ -2159,6 +2629,7 @@
     saveRealHoldings();
     renderExplore();
     renderTerminal();
+    renderIntraday();
     renderSignals();
     renderMFs();
     renderBonds();
@@ -2166,6 +2637,7 @@
     updateCalc();
     setPortfolioMode('real');
     switchTab('explore');
+    checkGrowwBridge();
   </script>
 </body>
 </html>

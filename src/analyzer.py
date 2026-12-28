@@ -477,3 +477,186 @@ def enrich_bonds(bonds: list[dict[str, Any]]) -> list[dict[str, Any]]:
         item["tax_equiv_ytm_by_slab"] = tax_equiv
         out.append(item)
     return out
+
+
+def estimate_groww_mis_charges(buy_val: float, sell_val: float) -> dict[str, float]:
+    """
+    Exact Groww Equity Intraday (MIS) charges on NSE (2026):
+      - Brokerage: min(₹20, 0.1%) per order (min ₹5 or 2.5% if tiny value)
+      - STT (sell only): 0.025%
+      - Stamp Duty (buy only): 0.003%
+      - Exchange Txn (NSE, both sides): 0.00297%
+      - SEBI + IPFT (both sides): 0.0001% + 0.0001% = 0.0002%
+      - GST: 18% on (brokerage + exchange + SEBI + IPFT)
+    """
+    def _brok(val: float) -> float:
+        if val <= 0:
+            return 0.0
+        b = min(20.0, val * 0.001)
+        floor_b = min(5.0, val * 0.025)
+        return max(b, floor_b)
+
+    brok = _brok(buy_val) + _brok(sell_val)
+    stt = sell_val * 0.00025
+    stamp = buy_val * 0.00003
+    turnover = buy_val + sell_val
+    exch = turnover * 0.0000297
+    sebi_ipft = turnover * 0.000002
+    gst = 0.18 * (brok + exch + sebi_ipft)
+    total = round(brok + stt + stamp + exch + sebi_ipft + gst, 2)
+    return {
+        "brokerage": round(brok, 2),
+        "stt": round(stt, 2),
+        "stamp": round(stamp, 2),
+        "exchange_sebi": round(exch + sebi_ipft, 2),
+        "gst": round(gst, 2),
+        "total": total,
+    }
+
+
+def compute_intraday_plan(
+    asset: dict[str, Any],
+    day_bars: list[list[float]],
+    prev_daily: list[float] | None,
+) -> dict[str, Any]:
+    """
+    Real intraday setup from actual 15m NSE session bars + prior day H/L/C:
+      - VWAP (Volume-Weighted Average Price)
+      - ORB (Opening Range Breakout: first 15m candle 9:15–9:30 AM IST)
+      - Classic Floor Pivots (PP, R1, S1, R2, S2)
+      - Exact BUY (Long) / SELL (Short) / NO TRADE signal + Trigger SL + Targets
+    """
+    price = float(asset["price"])
+    symbol = asset["symbol"]
+
+    if symbol == "LIQUIDBEES.NS":
+        return {
+            "symbol": symbol,
+            "name": asset["name"],
+            "action": "NO TRADE",
+            "reason": "Cash parking ETF (~₹1,000 flat) — not for intraday.",
+            "price": price,
+            "vwap": price,
+            "orb_high": price,
+            "orb_low": price,
+            "pivot": price,
+            "r1": price,
+            "s1": price,
+            "entry_trigger": price,
+            "sl_trigger": price,
+            "target1": price,
+            "target2": price,
+            "risk_per_share": 0.0,
+            "reward_t1": 0.0,
+            "rr_ratio": 0.0,
+            "entry_window": "—",
+            "exit_window": "—",
+            "volume": asset.get("volume", 0),
+        }
+
+    # Previous day H/L/C for Floor Pivots
+    if prev_daily and len(prev_daily) >= 5:
+        ph, pl, pc = float(prev_daily[2]), float(prev_daily[3]), float(prev_daily[4])
+    else:
+        ph, pl, pc = float(asset.get("day_high", price)), float(asset.get("day_low", price)), float(asset.get("prev_close", price))
+
+    pp = (ph + pl + pc) / 3.0
+    r1 = 2 * pp - pl
+    s1 = 2 * pp - ph
+    r2 = pp + (ph - pl)
+    s2 = pp - (ph - pl)
+
+    # VWAP + Opening Range (first 15m candle)
+    if day_bars:
+        orb_high = float(day_bars[0][2])
+        orb_low = float(day_bars[0][3])
+        vol_sum = sum(float(b[5] or 0) for b in day_bars)
+        if vol_sum > 0:
+            vwap = sum(((b[2] + b[3] + b[4]) / 3.0) * float(b[5] or 0) for b in day_bars) / vol_sum
+        else:
+            vwap = sum(b[4] for b in day_bars) / len(day_bars)
+    else:
+        orb_high = float(asset.get("day_high", price))
+        orb_low = float(asset.get("day_low", price))
+        vwap = (price + float(asset.get("day_high", price)) + float(asset.get("day_low", price))) / 3.0
+
+    # Intraday risk unit (~0.5% to 0.9% clipped from ATR14)
+    atr_daily = float(asset.get("atr14") or (price * 0.015))
+    risk_unit = max(price * 0.0045, min(price * 0.012, atr_daily * 0.42))
+
+    # Actionable bias: Price vs VWAP & ORB High/Low
+    if price > vwap and price >= orb_high * 0.998:
+        action = "BUY (LONG)"
+        entry_trigger = round(max(price, orb_high), 2)
+        sl_trigger = round(min(vwap, entry_trigger - risk_unit), 2)
+        if entry_trigger - sl_trigger > price * 0.014:
+            sl_trigger = round(entry_trigger - risk_unit, 2)
+        risk = max(0.05, entry_trigger - sl_trigger)
+        target1 = round(entry_trigger + risk * 1.5, 2)
+        target2 = round(max(r1, entry_trigger + risk * 2.5), 2)
+        reason = f"Above VWAP (₹{vwap:,.1f}) & ORB High breakout (₹{orb_high:,.1f})"
+        entry_window = "9:30–10:15 AM IST (or 1:45–2:30 PM retest above VWAP)"
+    elif price < vwap and price <= orb_low * 1.002:
+        action = "SELL (SHORT)"
+        entry_trigger = round(min(price, orb_low), 2)
+        sl_trigger = round(max(vwap, entry_trigger + risk_unit), 2)
+        if sl_trigger - entry_trigger > price * 0.014:
+            sl_trigger = round(entry_trigger + risk_unit, 2)
+        risk = max(0.05, sl_trigger - entry_trigger)
+        target1 = round(entry_trigger - risk * 1.5, 2)
+        target2 = round(min(s1, entry_trigger - risk * 2.5), 2)
+        reason = f"Below VWAP (₹{vwap:,.1f}) & ORB Low breakdown (₹{orb_low:,.1f})"
+        entry_window = "9:30–10:15 AM IST (short only if Nifty also below VWAP)"
+    else:
+        action = "NO TRADE"
+        entry_trigger = round(orb_high, 2)
+        sl_trigger = round(max(orb_low, orb_high - risk_unit), 2)
+        risk = max(0.05, entry_trigger - sl_trigger)
+        target1 = round(entry_trigger + risk * 1.5, 2)
+        target2 = round(max(r1, entry_trigger + risk * 2.2), 2)
+        reason = f"Choppy inside ORB (₹{orb_low:,.1f}–₹{orb_high:,.1f}); wait for clean breakout"
+        entry_window = "WAIT — enter ONLY after 15m close > ORB High or < ORB Low"
+
+    risk_ps = round(abs(entry_trigger - sl_trigger), 2)
+    rew_t1 = round(abs(target1 - entry_trigger), 2)
+    rr = round(rew_t1 / risk_ps, 2) if risk_ps > 0 else 0.0
+
+    # Sample net profit check on ~₹25,000 position (real Groww brokerage + STT + GST!)
+    sample_qty = max(1, int(25000 // max(price, 1)))
+    if action.startswith("BUY"):
+        chg_t1 = estimate_groww_mis_charges(entry_trigger * sample_qty, target1 * sample_qty)["total"]
+    else:
+        chg_t1 = estimate_groww_mis_charges(target1 * sample_qty, entry_trigger * sample_qty)["total"]
+
+    return {
+        "symbol": symbol,
+        "name": asset["name"],
+        "sector": asset.get("sector", ""),
+        "groww_url": asset.get("groww_url", "https://groww.in/stocks"),
+        "action": action,
+        "reason": reason,
+        "price": round(price, 2),
+        "day_chg_pct": asset.get("day_chg_pct", 0.0),
+        "vwap": round(vwap, 2),
+        "orb_high": round(orb_high, 2),
+        "orb_low": round(orb_low, 2),
+        "pivot": round(pp, 2),
+        "r1": round(r1, 2),
+        "r2": round(r2, 2),
+        "s1": round(s1, 2),
+        "s2": round(s2, 2),
+        "entry_trigger": entry_trigger,
+        "sl_trigger": sl_trigger,
+        "target1": target1,
+        "target2": target2,
+        "risk_per_share": risk_ps,
+        "reward_t1": rew_t1,
+        "rr_ratio": rr,
+        "sample_qty_25k": sample_qty,
+        "sample_charges_25k": chg_t1,
+        "entry_window": entry_window,
+        "exit_window": "Book 50% at T1 & trail SL to Entry • EXIT ALL by 3:05–3:10 PM IST (Groww auto square-off penalty ₹59 after 3:20 PM)",
+        "volume": asset.get("volume", 0),
+        "rsi14": asset.get("rsi14", 50.0),
+    }
+
