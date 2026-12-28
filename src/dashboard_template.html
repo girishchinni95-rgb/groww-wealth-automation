@@ -1,0 +1,1214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Groww-Style Wealth Automation — Signals, Mutual Funds & Bonds (India)</title>
+  <meta name="description" content="Automated Indian stock entry/exit signals, live AMFI mutual funds with pre-tax vs post-tax FY 2026-27 returns, bonds comparison, 1M-5Y wealth planner, and paper trading." />
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    /* Minimal utility helpers using host theme variables only */
+    .tab-scroll::-webkit-scrollbar { height: 0; display: none; }
+    .tab-scroll { -ms-overflow-style: none; scrollbar-width: none; }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+    .fade-in { animation: fadeIn 0.2s ease-out; }
+    .modal-backdrop { background: rgba(0, 0, 0, 0.55); backdrop-filter: blur(2px); }
+    input[type="range"] { cursor: pointer; }
+    table th, table td { white-space: nowrap; }
+    .wrap-cell { white-space: normal !important; }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased min-h-screen">
+  <!-- TOP HEADER -->
+  <header class="sticky top-0 z-30 bg-[var(--card)] border-b border-[var(--border)]">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6">
+      <div class="flex items-center justify-between gap-3 py-2.5">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="w-8 h-8 rounded-full flex items-center justify-center font-bold text-sm shrink-0 bg-[var(--primary)] text-[var(--primary-foreground)]">
+            G+
+          </div>
+          <div class="min-w-0">
+            <h1 class="text-sm sm:text-base font-bold leading-tight truncate">WealthPilot <span class="font-normal text-[var(--muted-foreground)] text-xs hidden sm:inline">• Groww-Style Automation</span></h1>
+            <p id="updated-ts" class="text-xs text-[var(--muted-foreground)] truncate">Loading live data…</p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2 shrink-0">
+          <span id="repo-pill" class="hidden md:inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium bg-[var(--content)] border border-[var(--border)] text-[var(--muted-foreground)]">
+            RBI Repo: <strong class="text-[var(--foreground)]">6.00%</strong>
+          </span>
+          <button id="open-paper-badge" onclick="switchTab('portfolio')" class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-[var(--content)] border border-[var(--border)] hover:opacity-90 transition cursor-pointer tabular-nums">
+            Paper: <span id="hdr-cash" class="font-bold">₹10.00L</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- NAVIGATION TABS -->
+      <nav id="tab-bar" class="flex gap-1 overflow-x-auto tab-scroll -mb-px" aria-label="Main sections">
+        <button data-tab="explore" onclick="switchTab('explore')" class="tab-btn px-3 py-2 text-xs sm:text-sm font-semibold border-b-2 transition whitespace-nowrap cursor-pointer">Explore</button>
+        <button data-tab="signals" onclick="switchTab('signals')" class="tab-btn px-3 py-2 text-xs sm:text-sm font-semibold border-b-2 transition whitespace-nowrap cursor-pointer">Entry &amp; Exit Signals</button>
+        <button data-tab="mutuals" onclick="switchTab('mutuals')" class="tab-btn px-3 py-2 text-xs sm:text-sm font-semibold border-b-2 transition whitespace-nowrap cursor-pointer">Mutual Funds</button>
+        <button data-tab="bonds" onclick="switchTab('bonds')" class="tab-btn px-3 py-2 text-xs sm:text-sm font-semibold border-b-2 transition whitespace-nowrap cursor-pointer">Bonds &amp; FD</button>
+        <button data-tab="planner" onclick="switchTab('planner')" class="tab-btn px-3 py-2 text-xs sm:text-sm font-semibold border-b-2 transition whitespace-nowrap cursor-pointer">1M–5Y Plan &amp; Calcs</button>
+        <button data-tab="portfolio" onclick="switchTab('portfolio')" class="tab-btn px-3 py-2 text-xs sm:text-sm font-semibold border-b-2 transition whitespace-nowrap cursor-pointer">Paper Portfolio</button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- MAIN CONTENT -->
+  <main class="max-w-7xl mx-auto px-3 sm:px-6 py-4 space-y-5">
+    <!-- DISCLAIMER BAR -->
+    <div class="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-lg bg-[var(--card)] border border-[var(--border)] text-xs text-[var(--muted-foreground)]">
+      <span><strong>Educational &amp; Paper-Trading Tool:</strong> Automated live signals from NSE/Yahoo &amp; AMFI/MFAPI + FY 2026-27 tax rules. Not SEBI investment advice; no real-money auto-orders are placed.</span>
+      <span id="mood-chip" class="font-semibold text-[var(--foreground)]"></span>
+    </div>
+
+    <!-- TAB 1: EXPLORE -->
+    <section id="tab-explore" class="tab-panel space-y-5 fade-in">
+      <!-- Live Indices -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3" id="indices-grid"></div>
+
+      <!-- Summary Counters -->
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <div class="p-3.5 rounded-xl bg-[var(--card)] border border-[var(--border)]">
+          <div class="text-xs text-[var(--muted-foreground)]">Buy / Accumulate Signals</div>
+          <div id="stat-buy" class="text-2xl font-bold tabular-nums text-[var(--success)] mt-0.5">—</div>
+          <div class="text-xs text-[var(--muted-foreground)] mt-0.5">Live technical scan</div>
+        </div>
+        <div class="p-3.5 rounded-xl bg-[var(--card)] border border-[var(--border)]">
+          <div class="text-xs text-[var(--muted-foreground)]">Hold / Watch</div>
+          <div id="stat-hold" class="text-2xl font-bold tabular-nums mt-0.5">—</div>
+          <div class="text-xs text-[var(--muted-foreground)] mt-0.5">Wait for entry zone</div>
+        </div>
+        <div class="p-3.5 rounded-xl bg-[var(--card)] border border-[var(--border)]">
+          <div class="text-xs text-[var(--muted-foreground)]">Mutual Funds Tracked</div>
+          <div id="stat-mf" class="text-2xl font-bold tabular-nums mt-0.5">—</div>
+          <div class="text-xs text-[var(--muted-foreground)] mt-0.5">Direct-Growth AMFI</div>
+        </div>
+        <div class="p-3.5 rounded-xl bg-[var(--card)] border border-[var(--border)]">
+          <div class="text-xs text-[var(--muted-foreground)]">Bonds &amp; Fixed Income</div>
+          <div id="stat-bond" class="text-2xl font-bold tabular-nums mt-0.5">—</div>
+          <div class="text-xs text-[var(--muted-foreground)] mt-0.5">Taxable &amp; Tax-Free</div>
+        </div>
+      </div>
+
+      <!-- Best by Horizon Quick Cards -->
+      <div>
+        <div class="flex items-center justify-between mb-2.5">
+          <h2 class="text-sm sm:text-base font-bold">Top Automated Picks by Time Horizon</h2>
+          <button onclick="switchTab('signals')" class="text-xs font-semibold text-[var(--link)] hover:underline cursor-pointer">View all signals →</button>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-3" id="horizon-picks"></div>
+      </div>
+
+      <!-- Quick Market Timing Guide -->
+      <div class="p-4 rounded-xl bg-[var(--card)] border border-[var(--border)] space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h2 class="text-sm sm:text-base font-bold">Today’s Exact Entry &amp; Exit Time Windows (IST)</h2>
+          <button onclick="switchTab('planner')" class="text-xs font-semibold text-[var(--link)] hover:underline cursor-pointer">Full 1M–5Y money plan →</button>
+        </div>
+        <div id="explore-timing" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5"></div>
+      </div>
+
+      <!-- Best MF & Bond Snapshot -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div class="p-4 rounded-xl bg-[var(--card)] border border-[var(--border)] space-y-2.5">
+          <div class="flex items-center justify-between">
+            <h3 class="text-sm font-bold">Top Mutual Funds (1Y / 3Y Live)</h3>
+            <button onclick="switchTab('mutuals')" class="text-xs font-semibold text-[var(--link)] hover:underline cursor-pointer">Compare with Tax →</button>
+          </div>
+          <div id="explore-mfs" class="divide-y divide-[var(--border)]"></div>
+        </div>
+        <div class="p-4 rounded-xl bg-[var(--card)] border border-[var(--border)] space-y-2.5">
+          <div class="flex items-center justify-between">
+            <h3 class="text-sm font-bold">Top Bonds (Pre-Tax vs 30% Slab)</h3>
+            <button onclick="switchTab('bonds')" class="text-xs font-semibold text-[var(--link)] hover:underline cursor-pointer">All Bonds →</button>
+          </div>
+          <div id="explore-bonds" class="divide-y divide-[var(--border)]"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: ENTRY & EXIT SIGNALS -->
+    <section id="tab-signals" class="tab-panel hidden space-y-4 fade-in">
+      <div class="p-3.5 rounded-xl bg-[var(--card)] border border-[var(--border)] flex flex-wrap items-center gap-2.5">
+        <input id="sig-search" type="text" placeholder="Search stock, ETF, sector…" oninput="renderSignals()" class="flex-1 min-w-[180px] px-3 py-1.5 rounded-lg text-xs sm:text-sm bg-[var(--content)] border border-[var(--border)] text-[var(--foreground)] focus:outline-none focus:border-[var(--primary)]" />
+        <select id="sig-horizon" onchange="renderSignals()" class="px-3 py-1.5 rounded-lg text-xs sm:text-sm bg-[var(--content)] border border-[var(--border)] text-[var(--foreground)] cursor-pointer">
+          <option value="all">All Horizons</option>
+          <option value="short">Short-Term (2W – 3M)</option>
+          <option value="medium">Medium-Term (6M – 2Y)</option>
+          <option value="long">Long-Term (3Y – 10Y+)</option>
+        </select>
+        <select id="sig-filter" onchange="renderSignals()" class="px-3 py-1.5 rounded-lg text-xs sm:text-sm bg-[var(--content)] border border-[var(--border)] text-[var(--foreground)] cursor-pointer">
+          <option value="all">All Signals</option>
+          <option value="buy">Buy / Strong Buy Only</option>
+          <option value="hold">Hold / Watch</option>
+          <option value="caution">Book Partial / Exit</option>
+        </select>
+      </div>
+
+      <div class="rounded-xl bg-[var(--card)] border border-[var(--border)] overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-xs sm:text-sm">
+            <thead class="bg-[var(--content)] text-[var(--muted-foreground)] border-b border-[var(--border)] text-xs">
+              <tr>
+                <th class="py-2.5 px-3">Asset / Horizon</th>
+                <th class="py-2.5 px-3 text-right">LTP (₹)</th>
+                <th class="py-2.5 px-3">Signal</th>
+                <th class="py-2.5 px-3 text-right">Entry Zone</th>
+                <th class="py-2.5 px-3 text-right">Target 1</th>
+                <th class="py-2.5 px-3 text-right">Stop-Loss</th>
+                <th class="py-2.5 px-3 text-right">R:R</th>
+                <th class="py-2.5 px-3 text-right">RSI</th>
+                <th class="py-2.5 px-3 text-right">Action</th>
+              </tr>
+            </thead>
+            <tbody id="signals-tbody" class="divide-y divide-[var(--border)]"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="p-3.5 rounded-xl bg-[var(--card)] border border-[var(--border)] text-xs text-[var(--muted-foreground)] space-y-1">
+        <div class="font-semibold text-[var(--foreground)]">How Signals Are Calculated Automatically:</div>
+        <p>Every weekday (08:45 AM &amp; 04:00 PM IST), the Python engine computes live <strong>EMA-20/50/200 trend</strong>, <strong>MACD histogram</strong>, <strong>RSI(14) momentum</strong>, <strong>ATR(14) volatility</strong>, and <strong>20/60-day Support &amp; Resistance</strong>. Click any row to view its 60-day chart, exact IST entry/exit timing, and open a virtual Groww-style order ticket.</p>
+      </div>
+    </section>
+
+    <!-- TAB 3: MUTUAL FUNDS (WITH TAX vs WITHOUT TAX) -->
+    <section id="tab-mutuals" class="tab-panel hidden space-y-4 fade-in">
+      <!-- Tax Control Panel -->
+      <div class="p-4 rounded-xl bg-[var(--card)] border border-[var(--border)] grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 items-end">
+        <div>
+          <label class="block text-xs text-[var(--muted-foreground)] mb-1">Horizon Bucket</label>
+          <select id="mf-horizon" onchange="renderMFs()" class="w-full px-2.5 py-1.5 rounded-lg text-xs sm:text-sm bg-[var(--content)] border border-[var(--border)] text-[var(--foreground)] cursor-pointer">
+            <option value="all">All (1M – 5Y+)</option>
+            <option value="1M-3M">1 – 3 Months (Safe Cash)</option>
+            <option value="3M-1Y">3 – 12 Months (Short)</option>
+            <option value="1Y-3Y">1 – 3 Years (Medium)</option>
+            <option value="3Y-5Y+">3 – 5+ Years (Wealth)</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs text-[var(--muted-foreground)] mb-1">Holding Period (for Tax)</label>
+          <select id="mf-hold-months" onchange="renderMFs()" class="w-full px-2.5 py-1.5 rounded-lg text-xs sm:text-sm bg-[var(--content)] border border-[var(--border)] text-[var(--foreground)] cursor-pointer">
+            <option value="1">1 Month</option>
+            <option value="3">3 Months</option>
+            <option value="6">6 Months</option>
+            <option value="12" selected>12 Months (1 Year)</option>
+            <option value="13">13+ Months (LTCG Eligible!)</option>
+            <option value="24">2 Years</option>
+            <option value="36">3 Years</option>
+            <option value="60">5 Years</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs text-[var(--muted-foreground)] mb-1">Your Income Tax Slab</label>
+          <select id="mf-slab" onchange="renderMFs()" class="w-full px-2.5 py-1.5 rounded-lg text-xs sm:text-sm bg-[var(--content)] border border-[var(--border)] text-[var(--foreground)] cursor-pointer">
+            <option value="0">0% (≤₹12L New Regime Rebate)</option>
+            <option value="5">5% (+4% cess = 5.2%)</option>
+            <option value="10">10% (+4% cess = 10.4%)</option>
+            <option value="15">15% (+4% cess = 15.6%)</option>
+            <option value="20">20% (+4% cess = 20.8%)</option>
+            <option value="30" selected>30% (+4% cess = 31.2%)</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs text-[var(--muted-foreground)] mb-1">Simulated Amount (₹)</label>
+          <input id="mf-amount" type="number" min="1000" step="10000" value="100000" oninput="renderMFs()" class="w-full px-2.5 py-1.5 rounded-lg text-xs sm:text-sm bg-[var(--content)] border border-[var(--border)] text-[var(--foreground)] tabular-nums" />
+        </div>
+        <div>
+          <label class="block text-xs text-[var(--muted-foreground)] mb-1">Tax Deduction View</label>
+          <button id="mf-tax-toggle" onclick="toggleMFTax()" class="w-full px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold border transition cursor-pointer bg-[var(--primary)] text-[var(--primary-foreground)] border-transparent">
+            Post-Tax: ON
+          </button>
+        </div>
+      </div>
+
+      <!-- Tax Insight Callout -->
+      <div id="mf-tax-insight" class="px-3.5 py-2.5 rounded-lg bg-[var(--card)] border border-[var(--border)] text-xs text-[var(--foreground)]"></div>
+
+      <!-- MF Table -->
+      <div class="rounded-xl bg-[var(--card)] border border-[var(--border)] overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-xs sm:text-sm">
+            <thead class="bg-[var(--content)] text-[var(--muted-foreground)] border-b border-[var(--border)] text-xs">
+              <tr>
+                <th class="py-2.5 px-3">Mutual Fund (Direct Growth)</th>
+                <th class="py-2.5 px-3">Horizon</th>
+                <th class="py-2.5 px-3 text-right">NAV (₹)</th>
+                <th class="py-2.5 px-3 text-right">1M</th>
+                <th class="py-2.5 px-3 text-right">6M</th>
+                <th class="py-2.5 px-3 text-right">1Y</th>
+                <th class="py-2.5 px-3 text-right">3Y CAGR</th>
+                <th class="py-2.5 px-3 text-right">5Y CAGR</th>
+                <th class="py-2.5 px-3 text-right">Est. Profit</th>
+                <th class="py-2.5 px-3 text-right">Est. Tax</th>
+                <th class="py-2.5 px-3 text-right">Net Return</th>
+              </tr>
+            </thead>
+            <tbody id="mfs-tbody" class="divide-y divide-[var(--border)]"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- MF Tax Rules Quick Cards -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+        <div class="p-3.5 rounded-xl bg-[var(--card)] border border-[var(--border)] space-y-1">
+          <div class="text-xs font-bold">Equity / Arbitrage / Equity Savings (≥65% Eq.)</div>
+          <p class="text-xs text-[var(--muted-foreground)]">≤12M STCG: <strong>20% + 4% cess (20.8%)</strong>.<br>&gt;12M LTCG: <strong>12.5% + cess</strong> on gains above <strong>₹1.25L/yr exempt</strong>. Best tax-saving cash parking for 20%–30% slab!</p>
+        </div>
+        <div class="p-3.5 rounded-xl bg-[var(--card)] border border-[var(--border)] space-y-1">
+          <div class="text-xs font-bold">Debt MFs (Liquid, Money Market, Corp Bond, Gilt)</div>
+          <p class="text-xs text-[var(--muted-foreground)]">Units bought on/after 1 Apr 2023 are taxed at your <strong>income slab rate + 4% cess</strong> regardless of holding period. <strong>Taxed ONLY when redeemed</strong> (unlike FD yearly tax).</p>
+        </div>
+        <div class="p-3.5 rounded-xl bg-[var(--card)] border border-[var(--border)] space-y-1">
+          <div class="text-xs font-bold">Gold ETF vs Gold Mutual Fund</div>
+          <p class="text-xs text-[var(--muted-foreground)]">Listed <strong>Gold ETF</strong>: &gt;12M = <strong>12.5% LTCG</strong> (no ₹1.25L exemption). <strong>Gold MF</strong>: &gt;24M = <strong>12.5% LTCG</strong>. Within threshold = slab rate.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: BONDS & FIXED INCOME -->
+    <section id="tab-bonds" class="tab-panel hidden space-y-4 fade-in">
+      <div class="p-4 rounded-xl bg-[var(--card)] border border-[var(--border)] flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 class="text-sm sm:text-base font-bold">Bonds &amp; Fixed Income — Pre-Tax vs Post-Tax Winner</h2>
+          <p class="text-xs text-[var(--muted-foreground)]">Updated for RBI Repo Rate <strong>6.00%</strong> (Dec 2026). Pick your slab to see which bond actually puts MORE money in your bank.</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <label class="text-xs text-[var(--muted-foreground)]">Your Tax Slab:</label>
+          <select id="bond-slab" onchange="renderBonds()" class="px-3 py-1.5 rounded-lg text-xs sm:text-sm bg-[var(--content)] border border-[var(--border)] text-[var(--foreground)] font-semibold cursor-pointer">
+            <option value="0">0% (≤₹12L New Regime)</option>
+            <option value="5">5% Slab</option>
+            <option value="10">10% Slab</option>
+            <option value="15">15% Slab</option>
+            <option value="20">20% Slab</option>
+            <option value="30" selected>30% Slab</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Visual Comparison Bar Chart -->
+      <div class="p-4 rounded-xl bg-[var(--card)] border border-[var(--border)] space-y-2">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h3 class="text-xs sm:text-sm font-bold">Pre-Tax Yield vs Post-Tax In-Hand Yield (%)</h3>
+          <div class="flex items-center gap-3 text-xs text-[var(--muted-foreground)]">
+            <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-[var(--chart-2)] inline-block"></span> Pre-Tax</span>
+            <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-[var(--chart-1)] inline-block"></span> Post-Tax In-Hand</span>
+          </div>
+        </div>
+        <div id="bond-chart" class="space-y-2.5 pt-1"></div>
+      </div>
+
+      <!-- Bonds Table -->
+      <div class="rounded-xl bg-[var(--card)] border border-[var(--border)] overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-xs sm:text-sm">
+            <thead class="bg-[var(--content)] text-[var(--muted-foreground)] border-b border-[var(--border)] text-xs">
+              <tr>
+                <th class="py-2.5 px-3">Bond / Fixed-Income Instrument</th>
+                <th class="py-2.5 px-3">Tenure</th>
+                <th class="py-2.5 px-3">Safety</th>
+                <th class="py-2.5 px-3 text-right">Pre-Tax YTM</th>
+                <th class="py-2.5 px-3 text-right">Post-Tax YTM</th>
+                <th class="py-2.5 px-3 text-right">Tax-Equiv Yield</th>
+                <th class="py-2.5 px-3">Where to Buy</th>
+                <th class="py-2.5 px-3">Best For / Tax Note</th>
+              </tr>
+            </thead>
+            <tbody id="bonds-tbody" class="divide-y divide-[var(--border)]"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 5: 1M-5Y PLAN & CALCULATORS -->
+    <section id="tab-planner" class="tab-panel hidden space-y-4 fade-in">
+      <!-- Interactive SIP / Lump-Sum Calculator -->
+      <div class="p-4 rounded-xl bg-[var(--card)] border border-[var(--border)] grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <div class="lg:col-span-5 space-y-3.5">
+          <div class="flex items-center justify-between">
+            <h2 class="text-sm sm:text-base font-bold">SIP &amp; Lump-Sum Wealth Calculator</h2>
+            <div class="flex rounded-lg overflow-hidden border border-[var(--border)] text-xs">
+              <button id="calc-mode-sip" onclick="setCalcMode('sip')" class="px-2.5 py-1 font-semibold cursor-pointer bg-[var(--primary)] text-[var(--primary-foreground)]">SIP</button>
+              <button id="calc-mode-lump" onclick="setCalcMode('lump')" class="px-2.5 py-1 font-semibold cursor-pointer bg-[var(--content)] text-[var(--foreground)]">Lump Sum</button>
+            </div>
+          </div>
+
+          <div>
+            <div class="flex justify-between text-xs mb-1">
+              <span class="text-[var(--muted-foreground)]" id="calc-amt-label">Monthly SIP Amount</span>
+              <span class="font-bold tabular-nums" id="calc-amt-out">₹15,000</span>
+            </div>
+            <input id="calc-amt" type="range" min="1000" max="200000" step="1000" value="15000" oninput="updateCalc()" class="w-full accent-[var(--primary)]" />
+          </div>
+
+          <div>
+            <div class="flex justify-between text-xs mb-1">
+              <span class="text-[var(--muted-foreground)]">Expected Return (p.a.)</span>
+              <span class="font-bold tabular-nums" id="calc-rate-out">12.0%</span>
+            </div>
+            <input id="calc-rate" type="range" min="4" max="22" step="0.5" value="12" oninput="updateCalc()" class="w-full accent-[var(--primary)]" />
+          </div>
+
+          <div>
+            <div class="flex justify-between text-xs mb-1">
+              <span class="text-[var(--muted-foreground)]">Time Period</span>
+              <span class="font-bold tabular-nums" id="calc-yrs-out">5 Years</span>
+            </div>
+            <input id="calc-yrs" type="range" min="0.25" max="20" step="0.25" value="5" oninput="updateCalc()" class="w-full accent-[var(--primary)]" />
+          </div>
+
+          <div id="calc-stepup-wrap">
+            <div class="flex justify-between text-xs mb-1">
+              <span class="text-[var(--muted-foreground)]">Annual Step-Up %</span>
+              <span class="font-bold tabular-nums" id="calc-step-out">10%</span>
+            </div>
+            <input id="calc-step" type="range" min="0" max="25" step="1" value="10" oninput="updateCalc()" class="w-full accent-[var(--primary)]" />
+          </div>
+
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block text-xs text-[var(--muted-foreground)] mb-1">Asset Tax Type</label>
+              <select id="calc-taxtype" onchange="updateCalc()" class="w-full px-2 py-1.5 rounded-lg text-xs bg-[var(--content)] border border-[var(--border)] text-[var(--foreground)] cursor-pointer">
+                <option value="equity">Equity / Arbitrage MF</option>
+                <option value="debt">Debt MF / FD / Bond</option>
+                <option value="gold_etf">Gold ETF</option>
+                <option value="tax_free_coupon">Tax-Free Bond</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs text-[var(--muted-foreground)] mb-1">Tax Slab</label>
+              <select id="calc-slab" onchange="updateCalc()" class="w-full px-2 py-1.5 rounded-lg text-xs bg-[var(--content)] border border-[var(--border)] text-[var(--foreground)] cursor-pointer">
+                <option value="0">0% (≤₹12L)</option>
+                <option value="10">10%</option>
+                <option value="20">20%</option>
+                <option value="30" selected>30%</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <div class="lg:col-span-7 flex flex-col justify-between gap-4">
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+            <div class="p-3 rounded-lg bg-[var(--content)] border border-[var(--border)]">
+              <div class="text-xs text-[var(--muted-foreground)]">Invested</div>
+              <div id="calc-inv" class="text-sm sm:text-base font-bold tabular-nums mt-0.5">—</div>
+            </div>
+            <div class="p-3 rounded-lg bg-[var(--content)] border border-[var(--border)]">
+              <div class="text-xs text-[var(--muted-foreground)]">Est. Profit</div>
+              <div id="calc-gain" class="text-sm sm:text-base font-bold tabular-nums text-[var(--success)] mt-0.5">—</div>
+            </div>
+            <div class="p-3 rounded-lg bg-[var(--content)] border border-[var(--border)]">
+              <div class="text-xs text-[var(--muted-foreground)]">Est. Tax</div>
+              <div id="calc-tax" class="text-sm sm:text-base font-bold tabular-nums text-[var(--warning)] mt-0.5">—</div>
+            </div>
+            <div class="p-3 rounded-lg bg-[var(--content)] border border-[var(--border)]">
+              <div class="text-xs text-[var(--muted-foreground)]">Net In-Hand</div>
+              <div id="calc-net" class="text-sm sm:text-base font-bold tabular-nums text-[var(--primary)] mt-0.5">—</div>
+            </div>
+          </div>
+          <div id="calc-chart" class="w-full overflow-x-auto rounded-lg bg-[var(--content)] border border-[var(--border)] p-3"></div>
+          <div class="text-xs text-[var(--muted-foreground)]">
+            💡 <strong>Pro Tip:</strong> Enable <strong>10% Step-Up SIP</strong> every salary hike — it often adds 40–60% MORE wealth over 5–10 years than a flat SIP. Harvest ₹1.25L equity LTCG every March 25–30 to legally pay ₹0 tax!
+          </div>
+        </div>
+      </div>
+
+      <!-- 1M to 5Y Complete Master Playbook -->
+      <div class="rounded-xl bg-[var(--card)] border border-[var(--border)] overflow-hidden">
+        <div class="px-4 py-3 border-b border-[var(--border)]">
+          <h2 class="text-sm sm:text-base font-bold">Complete 1-Month to 5-Year Money-Making Plan (With &amp; Without Tax)</h2>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-xs sm:text-sm">
+            <thead class="bg-[var(--content)] text-[var(--muted-foreground)] border-b border-[var(--border)] text-xs">
+              <tr>
+                <th class="py-2.5 px-3">Duration</th>
+                <th class="py-2.5 px-3">Goal</th>
+                <th class="py-2.5 px-3">Best Instruments (0%–10% Slab)</th>
+                <th class="py-2.5 px-3">Best Instruments (20%–30% Slab)</th>
+                <th class="py-2.5 px-3">Expected p.a.</th>
+                <th class="py-2.5 px-3">Risk</th>
+                <th class="py-2.5 px-3">Exit Rule</th>
+              </tr>
+            </thead>
+            <tbody id="playbook-tbody" class="divide-y divide-[var(--border)]"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Future Automation Upgrades -->
+      <div class="p-4 rounded-xl bg-[var(--card)] border border-[var(--border)] space-y-2.5">
+        <h2 class="text-sm sm:text-base font-bold">Automation Architecture &amp; Future Feature Roadmap</h2>
+        <div id="roadmap-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+      </div>
+    </section>
+
+    <!-- TAB 6: PAPER PORTFOLIO & WATCHLIST -->
+    <section id="tab-portfolio" class="tab-panel hidden space-y-4 fade-in">
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <div class="p-3.5 rounded-xl bg-[var(--card)] border border-[var(--border)]">
+          <div class="text-xs text-[var(--muted-foreground)]">Available Virtual Cash</div>
+          <div id="pf-cash" class="text-lg sm:text-xl font-bold tabular-nums mt-0.5">—</div>
+        </div>
+        <div class="p-3.5 rounded-xl bg-[var(--card)] border border-[var(--border)]">
+          <div class="text-xs text-[var(--muted-foreground)]">Invested Value</div>
+          <div id="pf-invested" class="text-lg sm:text-xl font-bold tabular-nums mt-0.5">—</div>
+        </div>
+        <div class="p-3.5 rounded-xl bg-[var(--card)] border border-[var(--border)]">
+          <div class="text-xs text-[var(--muted-foreground)]">Current Market Value</div>
+          <div id="pf-current" class="text-lg sm:text-xl font-bold tabular-nums mt-0.5">—</div>
+        </div>
+        <div class="p-3.5 rounded-xl bg-[var(--card)] border border-[var(--border)]">
+          <div class="text-xs text-[var(--muted-foreground)]">Total Unrealized P&amp;L</div>
+          <div id="pf-pnl" class="text-lg sm:text-xl font-bold tabular-nums mt-0.5">—</div>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <h2 class="text-sm sm:text-base font-bold">Open Paper Positions (Zero-Risk Practice)</h2>
+        <div class="flex gap-2">
+          <button onclick="switchTab('signals')" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-[var(--primary)] text-[var(--primary-foreground)] cursor-pointer">+ Place Virtual Trade</button>
+          <button onclick="resetPortfolio()" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-[var(--content)] border border-[var(--border)] hover:opacity-80 cursor-pointer">Reset ₹10L</button>
+        </div>
+      </div>
+
+      <div class="rounded-xl bg-[var(--card)] border border-[var(--border)] overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-xs sm:text-sm">
+            <thead class="bg-[var(--content)] text-[var(--muted-foreground)] border-b border-[var(--border)] text-xs">
+              <tr>
+                <th class="py-2.5 px-3">Asset</th>
+                <th class="py-2.5 px-3 text-right">Qty</th>
+                <th class="py-2.5 px-3 text-right">Avg Buy</th>
+                <th class="py-2.5 px-3 text-right">LTP</th>
+                <th class="py-2.5 px-3 text-right">P&amp;L</th>
+                <th class="py-2.5 px-3 text-right">Action</th>
+              </tr>
+            </thead>
+            <tbody id="pf-tbody" class="divide-y divide-[var(--border)]"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div class="p-4 rounded-xl bg-[var(--card)] border border-[var(--border)] space-y-2">
+          <h3 class="text-sm font-bold">Starred Watchlist</h3>
+          <div id="watchlist-box" class="divide-y divide-[var(--border)]"></div>
+        </div>
+        <div class="p-4 rounded-xl bg-[var(--card)] border border-[var(--border)] space-y-2">
+          <h3 class="text-sm font-bold">Order History</h3>
+          <div id="history-box" class="divide-y divide-[var(--border)] max-h-64 overflow-y-auto"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- STOCK DETAIL & GROWW-STYLE PAPER ORDER MODAL -->
+  <div id="detail-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-3 modal-backdrop" onclick="if(event.target===this) closeModal()">
+    <div class="w-full max-w-2xl max-h-[92vh] overflow-y-auto rounded-2xl bg-[var(--card)] border border-[var(--border)] p-4 sm:p-5 space-y-4">
+      <div class="flex items-start justify-between gap-3">
+        <div>
+          <div class="flex flex-wrap items-center gap-2">
+            <h2 id="m-name" class="text-base sm:text-lg font-bold"></h2>
+            <span id="m-signal" class="px-2 py-0.5 rounded-full text-xs font-bold"></span>
+          </div>
+          <p id="m-sub" class="text-xs text-[var(--muted-foreground)] mt-0.5"></p>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <button id="m-star-btn" onclick="toggleWatchlist()" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-[var(--content)] border border-[var(--border)] cursor-pointer">☆ Watch</button>
+          <button onclick="closeModal()" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-[var(--content)] border border-[var(--border)] cursor-pointer">✕</button>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-baseline gap-3">
+        <span id="m-price" class="text-2xl font-bold tabular-nums"></span>
+        <span id="m-chg" class="text-sm font-semibold tabular-nums"></span>
+        <span id="m-date" class="text-xs text-[var(--muted-foreground)]"></span>
+      </div>
+
+      <div id="m-chart" class="w-full rounded-xl bg-[var(--content)] border border-[var(--border)] p-3"></div>
+
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
+        <div class="p-2.5 rounded-lg bg-[var(--content)] border border-[var(--border)]">
+          <div class="text-[var(--muted-foreground)]">Entry Zone</div>
+          <div id="m-entry" class="font-bold tabular-nums mt-0.5"></div>
+        </div>
+        <div class="p-2.5 rounded-lg bg-[var(--content)] border border-[var(--border)]">
+          <div class="text-[var(--muted-foreground)]">Target 1 / 2</div>
+          <div id="m-targets" class="font-bold tabular-nums text-[var(--success)] mt-0.5"></div>
+        </div>
+        <div class="p-2.5 rounded-lg bg-[var(--content)] border border-[var(--border)]">
+          <div class="text-[var(--muted-foreground)]">Stop-Loss (GTT)</div>
+          <div id="m-sl" class="font-bold tabular-nums text-[var(--error)] mt-0.5"></div>
+        </div>
+        <div class="p-2.5 rounded-lg bg-[var(--content)] border border-[var(--border)]">
+          <div class="text-[var(--muted-foreground)]">RSI / R:R</div>
+          <div id="m-rsi-rr" class="font-bold tabular-nums mt-0.5"></div>
+        </div>
+      </div>
+
+      <div class="p-3 rounded-xl bg-[var(--content)] border border-[var(--border)] text-xs space-y-1.5">
+        <div><strong>Why consider:</strong> <span id="m-why" class="text-[var(--muted-foreground)]"></span></div>
+        <div><strong>⏰ Best Entry Time:</strong> <span id="m-etime" class="text-[var(--muted-foreground)]"></span></div>
+        <div><strong>🏁 Best Exit Plan:</strong> <span id="m-xtime" class="text-[var(--muted-foreground)]"></span></div>
+      </div>
+
+      <!-- Virtual Groww-Style Buy/Sell Ticket -->
+      <div class="p-3.5 rounded-xl bg-[var(--content)] border border-[var(--border)] space-y-2.5">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-bold">Virtual Order Ticket (Paper Trade — ₹0 Risk)</span>
+          <span id="m-holding-info" class="text-xs text-[var(--muted-foreground)]"></span>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <input id="m-qty" type="number" min="1" value="10" oninput="updateOrderTotal()" class="w-24 px-2.5 py-1.5 rounded-lg text-xs sm:text-sm bg-[var(--card)] border border-[var(--border)] text-[var(--foreground)] tabular-nums" />
+          <span id="m-total" class="text-xs font-semibold tabular-nums flex-1"></span>
+          <button onclick="executePaperTrade('BUY')" class="px-4 py-1.5 rounded-lg text-xs font-bold bg-[var(--success)] text-[var(--primary-foreground)] cursor-pointer hover:opacity-90">BUY</button>
+          <button onclick="executePaperTrade('SELL')" class="px-4 py-1.5 rounded-lg text-xs font-bold bg-[var(--error)] text-[var(--primary-foreground)] cursor-pointer hover:opacity-90">SELL</button>
+        </div>
+        <div id="m-trade-msg" class="text-xs font-medium min-h-[16px]"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const DATA = __MARKET_DATA_JSON__;
+
+    // State
+    let showMFTax = true;
+    let calcMode = 'sip';
+    let activeSymbol = null;
+    const STORE_KEY = 'groww_wealth_paper_v1';
+    const START_CASH = 1000000;
+
+    function loadPortfolio() {
+      try {
+        const raw = localStorage.getItem(STORE_KEY);
+        if (raw) return JSON.parse(raw);
+      } catch (e) {}
+      return { cash: START_CASH, holdings: {}, history: [], watchlist: ['NIFTYBEES.NS', 'GOLDBEES.NS', 'HDFCBANK.NS'] };
+    }
+    let pf = loadPortfolio();
+    function savePortfolio() {
+      try { localStorage.setItem(STORE_KEY, JSON.stringify(pf)); } catch (e) {}
+      const hdr = document.getElementById('hdr-cash');
+      if (hdr) hdr.textContent = fmtLakh(pf.cash);
+    }
+
+    function fmtINR(n, d = 0) {
+      if (n === null || n === undefined || isNaN(n)) return '—';
+      return '₹' + Number(n).toLocaleString('en-IN', { minimumFractionDigits: d, maximumFractionDigits: d });
+    }
+    function fmtLakh(n) {
+      if (Math.abs(n) >= 1e7) return '₹' + (n / 1e7).toFixed(2) + 'Cr';
+      if (Math.abs(n) >= 1e5) return '₹' + (n / 1e5).toFixed(2) + 'L';
+      return fmtINR(n, 0);
+    }
+    function fmtPct(v) {
+      if (v === null || v === undefined || isNaN(v)) return '—';
+      return (v >= 0 ? '+' : '') + Number(v).toFixed(2) + '%';
+    }
+    function pctCls(v) {
+      if (v === null || v === undefined || isNaN(v)) return 'text-[var(--muted-foreground)]';
+      return v >= 0 ? 'text-[var(--success)]' : 'text-[var(--error)]';
+    }
+    function signalBadgeStyle(sig) {
+      if (sig.includes('STRONG BUY')) return 'background: rgba(16,185,129,0.18); color: var(--success); border: 1px solid rgba(16,185,129,0.35);';
+      if (sig.includes('BUY')) return 'background: rgba(16,185,129,0.11); color: var(--success); border: 1px solid rgba(16,185,129,0.22);';
+      if (sig.includes('CASH')) return 'background: rgba(59,130,246,0.14); color: var(--chart-2); border: 1px solid rgba(59,130,246,0.3);';
+      if (sig.includes('EXIT') || sig.includes('BOOK')) return 'background: rgba(239,68,68,0.15); color: var(--error); border: 1px solid rgba(239,68,68,0.3);';
+      return 'background: rgba(245,158,11,0.13); color: var(--warning); border: 1px solid rgba(245,158,11,0.28);';
+    }
+
+    function miniSparkSVG(arr, up, w = 84, h = 28) {
+      if (!arr || arr.length < 2) return '';
+      const min = Math.min(...arr), max = Math.max(...arr), span = (max - min) || 1;
+      const pts = arr.map((v, i) => {
+        const x = (i / (arr.length - 1)) * w;
+        const y = h - 3 - ((v - min) / span) * (h - 6);
+        return `${x.toFixed(1)},${y.toFixed(1)}`;
+      }).join(' ');
+      const col = up ? 'var(--success)' : 'var(--error)';
+      return `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" class="shrink-0"><polyline fill="none" stroke="${col}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" points="${pts}" /></svg>`;
+    }
+
+    function detailedChartSVG(s) {
+      const arr = s.spark || [];
+      if (arr.length < 2) return '';
+      const w = 560, h = 165, padR = 66, padT = 10, padB = 18;
+      const plotW = w - padR, plotH = h - padT - padB;
+      const allVals = [...arr, s.support, s.resistance, s.target1, s.stop_loss];
+      const min = Math.min(...allVals) * 0.985;
+      const max = Math.max(...allVals) * 1.015;
+      const span = (max - min) || 1;
+      const yOf = v => padT + plotH - ((v - min) / span) * plotH;
+
+      const pts = arr.map((v, i) => `${((i / (arr.length - 1)) * plotW).toFixed(1)},${yOf(v).toFixed(1)}`).join(' ');
+      const lineCol = s.day_chg >= 0 ? 'var(--success)' : 'var(--error)';
+
+      const refLine = (val, label, color) => {
+        const y = Math.max(padT + 8, Math.min(padT + plotH - 4, yOf(val)));
+        return `<line x1="0" y1="${y.toFixed(1)}" x2="${plotW}" y2="${y.toFixed(1)}" stroke="${color}" stroke-width="1" stroke-dasharray="4 3" opacity="0.8"/>
+                <text x="${plotW + 4}" y="${(y + 4).toFixed(1)}" font-size="11" fill="${color}" font-weight="600">${label}</text>`;
+      };
+
+      return `<svg viewBox="0 0 ${w} ${h}" class="w-full h-auto">
+        ${refLine(s.target1, 'T1 ' + Math.round(s.target1), 'var(--success)')}
+        ${refLine(s.support, 'SUP ' + Math.round(s.support), 'var(--chart-2)')}
+        ${refLine(s.stop_loss, 'SL ' + Math.round(s.stop_loss), 'var(--error)')}
+        <polyline fill="none" stroke="${lineCol}" stroke-width="2.2" stroke-linejoin="round" points="${pts}" />
+        <text x="0" y="${h - 2}" font-size="11" fill="var(--muted-foreground)">60-Session Close Curve</text>
+        <text x="${plotW}" y="${h - 2}" text-anchor="end" font-size="11" fill="var(--muted-foreground)">Latest: ₹${s.price.toLocaleString('en-IN')}</text>
+      </svg>`;
+    }
+
+    function switchTab(name) {
+      document.querySelectorAll('.tab-panel').forEach(el => el.classList.add('hidden'));
+      const panel = document.getElementById('tab-' + name);
+      if (panel) panel.classList.remove('hidden');
+
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        const active = btn.dataset.tab === name;
+        btn.style.borderBottomColor = active ? 'var(--primary)' : 'transparent';
+        btn.style.color = active ? 'var(--foreground)' : 'var(--muted-foreground)';
+      });
+      if (name === 'portfolio') renderPortfolio();
+      if (name === 'planner') updateCalc();
+    }
+
+    // 1. EXPLORE
+    function renderExplore() {
+      document.getElementById('updated-ts').textContent = `Live Update: ${DATA.generated_at_ist}`;
+      document.getElementById('mood-chip').textContent = `Mood: ${DATA.market_mood}`;
+      document.getElementById('stat-buy').textContent = DATA.counts.buy_signals;
+      document.getElementById('stat-hold').textContent = DATA.counts.hold_signals;
+      document.getElementById('stat-mf').textContent = DATA.counts.mutual_funds;
+      document.getElementById('stat-bond').textContent = DATA.counts.bonds;
+
+      document.getElementById('indices-grid').innerHTML = DATA.indices.map(idx => `
+        <div class="p-3.5 rounded-xl bg-[var(--card)] border border-[var(--border)] flex items-center justify-between gap-2">
+          <div class="min-w-0">
+            <div class="text-xs font-medium text-[var(--muted-foreground)] truncate">${idx.name}</div>
+            <div class="text-base sm:text-lg font-bold tabular-nums mt-0.5">${Number(idx.price).toLocaleString('en-IN', { maximumFractionDigits: 2 })}</div>
+            <div class="text-xs font-semibold tabular-nums ${pctCls(idx.day_chg_pct)}">${fmtPct(idx.day_chg_pct)} <span class="text-[var(--muted-foreground)] font-normal">• RSI ${idx.rsi14}</span></div>
+          </div>
+          ${miniSparkSVG(idx.spark, idx.day_chg >= 0)}
+        </div>
+      `).join('');
+
+      const horizons = [
+        { key: 'short', title: 'Short-Term (2W – 3M)', sub: 'Swing momentum • Strict GTT SL' },
+        { key: 'medium', title: 'Medium-Term (6M – 2Y)', sub: 'Staggered 3-tranche entry' },
+        { key: 'long', title: 'Long-Term (3Y – 10Y+)', sub: 'SIP compounders • 12.5% LTCG' }
+      ];
+      document.getElementById('horizon-picks').innerHTML = horizons.map(h => {
+        const list = DATA.stocks.filter(s => s.horizon === h.key).slice(0, 3);
+        return `
+          <div class="p-3.5 rounded-xl bg-[var(--card)] border border-[var(--border)] space-y-2.5">
+            <div>
+              <div class="text-sm font-bold">${h.title}</div>
+              <div class="text-xs text-[var(--muted-foreground)]">${h.sub}</div>
+            </div>
+            <div class="divide-y divide-[var(--border)]">
+              ${list.map(s => `
+                <button onclick="openModal('${s.symbol}')" class="w-full py-2 flex items-center justify-between gap-2 text-left hover:opacity-80 cursor-pointer">
+                  <div class="min-w-0">
+                    <div class="text-xs font-semibold truncate">${s.name}</div>
+                    <div class="text-xs text-[var(--muted-foreground)] tabular-nums">Entry ₹${Math.round(s.entry_low)}–${Math.round(s.entry_high)} • T1 ₹${Math.round(s.target1)}</div>
+                  </div>
+                  <div class="text-right shrink-0">
+                    <div class="text-xs font-bold tabular-nums">₹${Number(s.price).toLocaleString('en-IN', { maximumFractionDigits: 1 })}</div>
+                    <span class="inline-block px-1.5 py-0.5 rounded text-xs font-semibold" style="${signalBadgeStyle(s.signal)}">${s.signal.split(' ')[0]}</span>
+                  </div>
+                </button>
+              `).join('')}
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      document.getElementById('explore-timing').innerHTML = DATA.timing_rules.slice(0, 4).map(t => `
+        <div class="p-2.5 rounded-lg bg-[var(--content)] border border-[var(--border)] space-y-1">
+          <div class="text-xs font-bold text-[var(--primary)]">${t.window}</div>
+          <div class="text-xs font-semibold">${t.title}</div>
+          <div class="text-xs text-[var(--muted-foreground)]">${t.action}</div>
+        </div>
+      `).join('');
+
+      const mfTop = [...DATA.mutual_funds].sort((a, b) => (b.ret_3y ?? b.ret_1y ?? -99) - (a.ret_3y ?? a.ret_1y ?? -99)).slice(0, 5);
+      document.getElementById('explore-mfs').innerHTML = mfTop.map(m => `
+        <div class="py-2 flex items-center justify-between gap-2">
+          <div class="min-w-0">
+            <div class="text-xs font-semibold truncate">${m.name}</div>
+            <div class="text-xs text-[var(--muted-foreground)]">${m.category} • ${m.horizon_bucket}</div>
+          </div>
+          <div class="text-right shrink-0 tabular-nums text-xs">
+            <div class="font-bold text-[var(--success)]">${m.ret_3y !== null ? m.ret_3y.toFixed(1) + '% 3Y' : (m.ret_1y !== null ? m.ret_1y.toFixed(1) + '% 1Y' : '—')}</div>
+            <div class="text-[var(--muted-foreground)]">1Y: ${m.ret_1y !== null ? m.ret_1y.toFixed(1) + '%' : '—'}</div>
+          </div>
+        </div>
+      `).join('');
+
+      const bondTop = [...DATA.bonds].sort((a, b) => b.post_tax_ytm_by_slab['30'] - a.post_tax_ytm_by_slab['30']).slice(0, 5);
+      document.getElementById('explore-bonds').innerHTML = bondTop.map(b => `
+        <div class="py-2 flex items-center justify-between gap-2">
+          <div class="min-w-0">
+            <div class="text-xs font-semibold truncate">${b.name}</div>
+            <div class="text-xs text-[var(--muted-foreground)]">${b.tenure_label} • ${b.rating}</div>
+          </div>
+          <div class="text-right shrink-0 tabular-nums text-xs">
+            <div class="font-bold">${b.ytm_label}</div>
+            <div class="text-[var(--success)]">Net@30%: ${b.post_tax_ytm_by_slab['30'].toFixed(2)}%</div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    // 2. SIGNALS
+    function renderSignals() {
+      const q = (document.getElementById('sig-search').value || '').trim().toLowerCase();
+      const hz = document.getElementById('sig-horizon').value;
+      const sf = document.getElementById('sig-filter').value;
+
+      const filtered = DATA.stocks.filter(s => {
+        if (hz !== 'all' && s.horizon !== hz) return false;
+        if (sf === 'buy' && !s.signal.includes('BUY')) return false;
+        if (sf === 'hold' && !s.signal.includes('HOLD')) return false;
+        if (sf === 'caution' && !(s.signal.includes('EXIT') || s.signal.includes('BOOK'))) return false;
+        if (q && !(s.name + s.symbol + s.sector + s.asset_type).toLowerCase().includes(q)) return false;
+        return true;
+      });
+
+      document.getElementById('signals-tbody').innerHTML = filtered.length ? filtered.map(s => `
+        <tr class="hover:bg-[var(--content)] transition cursor-pointer" onclick="openModal('${s.symbol}')">
+          <td class="py-2.5 px-3">
+            <div class="font-semibold text-xs sm:text-sm">${s.name}</div>
+            <div class="text-xs text-[var(--muted-foreground)]">${s.symbol.replace('.NS','')} • ${s.horizon.toUpperCase()} • ${s.asset_type}</div>
+          </td>
+          <td class="py-2.5 px-3 text-right tabular-nums">
+            <div class="font-bold">${Number(s.price).toLocaleString('en-IN', { maximumFractionDigits: 2 })}</div>
+            <div class="text-xs ${pctCls(s.day_chg_pct)}">${fmtPct(s.day_chg_pct)}</div>
+          </td>
+          <td class="py-2.5 px-3"><span class="px-2 py-0.5 rounded-full text-xs font-semibold" style="${signalBadgeStyle(s.signal)}">${s.signal}</span></td>
+          <td class="py-2.5 px-3 text-right tabular-nums text-xs">₹${Math.round(s.entry_low).toLocaleString('en-IN')}–${Math.round(s.entry_high).toLocaleString('en-IN')}</td>
+          <td class="py-2.5 px-3 text-right tabular-nums text-xs text-[var(--success)] font-semibold">₹${Math.round(s.target1).toLocaleString('en-IN')} (${fmtPct(s.upside_t1_pct)})</td>
+          <td class="py-2.5 px-3 text-right tabular-nums text-xs text-[var(--error)]">₹${Math.round(s.stop_loss).toLocaleString('en-IN')}</td>
+          <td class="py-2.5 px-3 text-right tabular-nums text-xs font-semibold">1:${s.rr_ratio}</td>
+          <td class="py-2.5 px-3 text-right tabular-nums text-xs">${s.rsi14}</td>
+          <td class="py-2.5 px-3 text-right"><button class="px-2.5 py-1 rounded-md text-xs font-semibold bg-[var(--primary)] text-[var(--primary-foreground)] cursor-pointer">Trade</button></td>
+        </tr>
+      `).join('') : `<tr><td colspan="9" class="py-6 text-center text-xs text-[var(--muted-foreground)]">No instruments match your filter.</td></tr>`;
+    }
+
+    // 3. MUTUAL FUNDS WITH FY 2026-27 TAX
+    function computeMFTax(gain, taxType, months, slabPct) {
+      if (gain <= 0) return 0;
+      const cess = 1.04;
+      const slab = slabPct / 100;
+      if (taxType === 'equity') {
+        if (months <= 12) return gain * 0.20 * cess;
+        return Math.max(0, gain - 125000) * 0.125 * cess;
+      }
+      if (taxType === 'gold_mf') {
+        if (months <= 24) return gain * slab * cess;
+        return gain * 0.125 * cess;
+      }
+      return gain * slab * cess;
+    }
+
+    function toggleMFTax() {
+      showMFTax = !showMFTax;
+      const btn = document.getElementById('mf-tax-toggle');
+      btn.textContent = showMFTax ? 'Post-Tax: ON' : 'Pre-Tax ONLY';
+      btn.className = showMFTax
+        ? 'w-full px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold border transition cursor-pointer bg-[var(--primary)] text-[var(--primary-foreground)] border-transparent'
+        : 'w-full px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold border transition cursor-pointer bg-[var(--content)] text-[var(--foreground)] border-[var(--border)]';
+      renderMFs();
+    }
+
+    function renderMFs() {
+      const hz = document.getElementById('mf-horizon').value;
+      const months = Number(document.getElementById('mf-hold-months').value);
+      const slabPct = Number(document.getElementById('mf-slab').value);
+      const amount = Math.max(1000, Number(document.getElementById('mf-amount').value) || 100000);
+      const yrs = months / 12;
+
+      const insight = document.getElementById('mf-tax-insight');
+      if (slabPct >= 20 && months >= 13) {
+        insight.innerHTML = `💡 <strong>At ${slabPct}% Slab (${months}M):</strong> <strong>Arbitrage / Equity Savings Funds</strong> beat Liquid &amp; Debt Funds post-tax because gains up to <strong>₹1.25L/yr are 0% tax</strong> after 12 months (vs ${(slabPct * 1.04).toFixed(1)}% tax on Debt/FD)!`;
+      } else if (slabPct === 0) {
+        insight.innerHTML = `💡 <strong>At 0% Slab (≤₹12L New Regime):</strong> Liquid, Money Market &amp; Corporate Bond funds keep <strong>100% of returns (₹0 tax)</strong> — great for 1M–3Y safe goals!`;
+      } else {
+        insight.innerHTML = `💡 <strong>Tax Comparison (${months}M @ ${slabPct}% slab + 4% cess):</strong> Showing ${showMFTax ? 'NET IN-HAND profit after FY 2026-27 tax' : 'GROSS pre-tax profit (toggle ON to deduct tax)'} for <strong>${fmtINR(amount)}</strong>.`;
+      }
+
+      const list = DATA.mutual_funds.filter(m => hz === 'all' || m.horizon_bucket === hz);
+
+      const rows = list.map(m => {
+        let rateAnn = m.ret_1y;
+        if (months >= 36 && m.ret_3y !== null) rateAnn = m.ret_3y;
+        else if (months >= 60 && m.ret_5y !== null) rateAnn = m.ret_5y;
+        else if (months <= 3 && m.ret_3m_ann !== null) rateAnn = m.ret_3m_ann;
+        else if (months <= 6 && m.ret_6m_ann !== null) rateAnn = m.ret_6m_ann;
+        if (rateAnn === null) rateAnn = m.ret_1y ?? 6.5;
+
+        const grossGain = amount * (Math.pow(1 + rateAnn / 100, yrs) - 1);
+        const tax = showMFTax ? computeMFTax(grossGain, m.tax_type, months, slabPct) : 0;
+        const netGain = grossGain - tax;
+        const netAnnPct = (Math.pow(1 + netGain / amount, 1 / yrs) - 1) * 100;
+        return { m, grossGain, tax, netGain, netAnnPct };
+      }).sort((a, b) => b.netGain - a.netGain);
+
+      document.getElementById('mfs-tbody').innerHTML = rows.map(({ m, grossGain, tax, netGain, netAnnPct }) => {
+        const f = v => v !== null ? `<span class="${pctCls(v)}">${v.toFixed(1)}%</span>` : '—';
+        return `
+          <tr class="hover:bg-[var(--content)] transition">
+            <td class="py-2.5 px-3">
+              <div class="font-semibold text-xs sm:text-sm">${m.name}</div>
+              <div class="text-xs text-[var(--muted-foreground)]">${m.category} • Tax: <span class="uppercase font-medium">${m.tax_type.replace('_',' ')}</span> • Exit: ${m.exit_load}</div>
+            </td>
+            <td class="py-2.5 px-3 text-xs font-medium">${m.horizon_bucket}</td>
+            <td class="py-2.5 px-3 text-right tabular-nums text-xs">₹${m.nav.toFixed(2)}</td>
+            <td class="py-2.5 px-3 text-right tabular-nums text-xs">${f(m.ret_1m_abs)}</td>
+            <td class="py-2.5 px-3 text-right tabular-nums text-xs">${f(m.ret_6m_abs)}</td>
+            <td class="py-2.5 px-3 text-right tabular-nums text-xs font-semibold">${f(m.ret_1y)}</td>
+            <td class="py-2.5 px-3 text-right tabular-nums text-xs font-semibold">${f(m.ret_3y)}</td>
+            <td class="py-2.5 px-3 text-right tabular-nums text-xs">${f(m.ret_5y)}</td>
+            <td class="py-2.5 px-3 text-right tabular-nums text-xs font-semibold ${pctCls(grossGain)}">${fmtINR(grossGain)}</td>
+            <td class="py-2.5 px-3 text-right tabular-nums text-xs text-[var(--warning)]">${showMFTax ? fmtINR(tax) : '₹0 (Off)'}</td>
+            <td class="py-2.5 px-3 text-right tabular-nums text-xs font-bold ${pctCls(netGain)}">
+              ${fmtINR(netGain)}<div class="text-xs font-normal text-[var(--muted-foreground)]">${netAnnPct.toFixed(2)}% p.a.</div>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    // 4. BONDS
+    function renderBonds() {
+      const slab = document.getElementById('bond-slab').value;
+      const sorted = [...DATA.bonds].sort((a, b) => b.post_tax_ytm_by_slab[slab] - a.post_tax_ytm_by_slab[slab]);
+      const maxRate = Math.max(...sorted.map(b => b.ytm_mid), 10);
+
+      document.getElementById('bond-chart').innerHTML = sorted.map((b, i) => {
+        const preW = Math.min(100, (b.ytm_mid / maxRate) * 100);
+        const post = b.post_tax_ytm_by_slab[slab];
+        const postW = Math.min(100, (post / maxRate) * 100);
+        return `
+          <div class="space-y-1">
+            <div class="flex justify-between text-xs">
+              <span class="font-medium truncate pr-2">${i === 0 ? '🏆 ' : ''}${b.name} <span class="text-[var(--muted-foreground)]">(${b.rating})</span></span>
+              <span class="tabular-nums shrink-0"><span class="text-[var(--muted-foreground)]">${b.ytm_mid.toFixed(2)}%</span> → <strong class="text-[var(--success)]">${post.toFixed(2)}% net</strong></span>
+            </div>
+            <div class="relative h-3 rounded-full bg-[var(--content)] overflow-hidden">
+              <div class="absolute inset-y-0 left-0 rounded-full bg-[var(--chart-2)] opacity-45" style="width:${preW.toFixed(1)}%"></div>
+              <div class="absolute inset-y-0 left-0 rounded-full bg-[var(--chart-1)]" style="width:${postW.toFixed(1)}%"></div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      document.getElementById('bonds-tbody').innerHTML = sorted.map((b, i) => {
+        const post = b.post_tax_ytm_by_slab[slab];
+        const teq = b.tax_equiv_ytm_by_slab[slab];
+        return `
+          <tr class="hover:bg-[var(--content)] transition">
+            <td class="py-2.5 px-3">
+              <div class="font-semibold text-xs sm:text-sm">${i === 0 ? '🏆 ' : ''}${b.name}</div>
+              <div class="text-xs text-[var(--muted-foreground)]">${b.category}</div>
+            </td>
+            <td class="py-2.5 px-3 text-xs">${b.tenure_label}</td>
+            <td class="py-2.5 px-3 text-xs font-medium">${b.rating}</td>
+            <td class="py-2.5 px-3 text-right tabular-nums text-xs font-semibold">${b.ytm_label}</td>
+            <td class="py-2.5 px-3 text-right tabular-nums text-xs font-bold text-[var(--success)]">${post.toFixed(2)}%</td>
+            <td class="py-2.5 px-3 text-right tabular-nums text-xs">${teq.toFixed(2)}%</td>
+            <td class="py-2.5 px-3 text-xs wrap-cell max-w-[160px]">${b.where_to_buy}</td>
+            <td class="py-2.5 px-3 text-xs text-[var(--muted-foreground)] wrap-cell max-w-[240px]">${b.note}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    // 5. CALCULATOR + PLAYBOOK + ROADMAP
+    function setCalcMode(mode) {
+      calcMode = mode;
+      document.getElementById('calc-mode-sip').className = mode === 'sip'
+        ? 'px-2.5 py-1 font-semibold cursor-pointer bg-[var(--primary)] text-[var(--primary-foreground)]'
+        : 'px-2.5 py-1 font-semibold cursor-pointer bg-[var(--content)] text-[var(--foreground)]';
+      document.getElementById('calc-mode-lump').className = mode === 'lump'
+        ? 'px-2.5 py-1 font-semibold cursor-pointer bg-[var(--primary)] text-[var(--primary-foreground)]'
+        : 'px-2.5 py-1 font-semibold cursor-pointer bg-[var(--content)] text-[var(--foreground)]';
+      document.getElementById('calc-amt-label').textContent = mode === 'sip' ? 'Monthly SIP Amount' : 'One-Time Lump-Sum Amount';
+      const slider = document.getElementById('calc-amt');
+      if (mode === 'lump' && Number(slider.value) < 50000) slider.value = 100000;
+      slider.max = mode === 'lump' ? 2500000 : 200000;
+      slider.step = mode === 'lump' ? 10000 : 1000;
+      document.getElementById('calc-stepup-wrap').style.display = mode === 'sip' ? 'block' : 'none';
+      updateCalc();
+    }
+
+    function updateCalc() {
+      const amt = Number(document.getElementById('calc-amt').value);
+      const rate = Number(document.getElementById('calc-rate').value);
+      const yrs = Number(document.getElementById('calc-yrs').value);
+      const step = Number(document.getElementById('calc-step').value) / 100;
+      const taxType = document.getElementById('calc-taxtype').value;
+      const slab = Number(document.getElementById('calc-slab').value);
+
+      document.getElementById('calc-amt-out').textContent = fmtINR(amt);
+      document.getElementById('calc-rate-out').textContent = rate.toFixed(1) + '%';
+      document.getElementById('calc-yrs-out').textContent = yrs < 1 ? Math.round(yrs * 12) + ' Months' : yrs + (yrs === 1 ? ' Year' : ' Years');
+      document.getElementById('calc-step-out').textContent = Math.round(step * 100) + '%';
+
+      const months = Math.max(1, Math.round(yrs * 12));
+      const rM = rate / 100 / 12;
+      let invested = 0, value = 0, curSip = amt;
+      const ptsInv = [], ptsVal = [];
+
+      if (calcMode === 'sip') {
+        for (let m = 1; m <= months; m++) {
+          if (m > 1 && (m - 1) % 12 === 0) curSip *= (1 + step);
+          invested += curSip;
+          value = (value + curSip) * (1 + rM);
+          ptsInv.push(invested);
+          ptsVal.push(value);
+        }
+      } else {
+        invested = amt;
+        for (let m = 1; m <= months; m++) {
+          value = amt * Math.pow(1 + rM, m);
+          ptsInv.push(invested);
+          ptsVal.push(value);
+        }
+      }
+
+      const gain = Math.max(0, value - invested);
+      let tax = 0;
+      if (taxType === 'tax_free_coupon') tax = 0;
+      else if (taxType === 'equity') tax = months <= 12 ? gain * 0.208 : Math.max(0, gain - 125000) * 0.13;
+      else if (taxType === 'gold_etf') tax = months <= 12 ? gain * (slab / 100) * 1.04 : gain * 0.13;
+      else tax = gain * (slab / 100) * 1.04;
+
+      const net = value - tax;
+      document.getElementById('calc-inv').textContent = fmtLakh(invested);
+      document.getElementById('calc-gain').textContent = fmtLakh(gain);
+      document.getElementById('calc-tax').textContent = fmtLakh(tax);
+      document.getElementById('calc-net').textContent = fmtLakh(net);
+
+      // SVG curve
+      const w = 520, h = 150, padL = 8, padR = 8, padT = 12, padB = 22;
+      const maxV = Math.max(...ptsVal, 1);
+      const xOf = i => padL + (i / Math.max(1, ptsVal.length - 1)) * (w - padL - padR);
+      const yOf = v => padT + (h - padT - padB) * (1 - v / maxV);
+
+      const lineVal = ptsVal.map((v, i) => `${xOf(i).toFixed(1)},${yOf(v).toFixed(1)}`).join(' ');
+      const lineInv = ptsInv.map((v, i) => `${xOf(i).toFixed(1)},${yOf(v).toFixed(1)}`).join(' ');
+      const areaVal = `${xOf(0).toFixed(1)},${h - padB} ${lineVal} ${xOf(ptsVal.length - 1).toFixed(1)},${h - padB}`;
+
+      document.getElementById('calc-chart').innerHTML = `
+        <svg viewBox="0 0 ${w} ${h}" class="w-full h-auto">
+          <polygon points="${areaVal}" fill="var(--primary)" opacity="0.12"></polygon>
+          <polyline fill="none" stroke="var(--muted-foreground)" stroke-width="1.8" stroke-dasharray="4 3" points="${lineInv}"></polyline>
+          <polyline fill="none" stroke="var(--primary)" stroke-width="2.4" points="${lineVal}"></polyline>
+          <text x="${padL}" y="${h - 4}" font-size="11" fill="var(--muted-foreground)">Start</text>
+          <text x="${w / 2}" y="${h - 4}" text-anchor="middle" font-size="11" fill="var(--muted-foreground)">Dashed: Invested (${fmtLakh(invested)}) • Solid: Value (${fmtLakh(value)})</text>
+          <text x="${w - padR}" y="${h - 4}" text-anchor="end" font-size="11" fill="var(--muted-foreground)">${yrs < 1 ? Math.round(yrs * 12) + 'M' : yrs + 'Y'}</text>
+        </svg>`;
+    }
+
+    function renderPlaybookAndRoadmap() {
+      document.getElementById('playbook-tbody').innerHTML = DATA.horizon_playbook.map(p => `
+        <tr>
+          <td class="py-2.5 px-3 font-bold text-xs">${p.duration}</td>
+          <td class="py-2.5 px-3 text-xs wrap-cell min-w-[130px]">${p.goal}</td>
+          <td class="py-2.5 px-3 text-xs wrap-cell min-w-[170px]">${p.low_tax_pick}</td>
+          <td class="py-2.5 px-3 text-xs wrap-cell min-w-[180px] font-medium text-[var(--success)]">${p.high_tax_pick}</td>
+          <td class="py-2.5 px-3 text-xs tabular-nums font-semibold">${p.expected_return}</td>
+          <td class="py-2.5 px-3 text-xs">${p.risk}</td>
+          <td class="py-2.5 px-3 text-xs text-[var(--muted-foreground)] wrap-cell min-w-[170px]">${p.exit_rule}</td>
+        </tr>
+      `).join('');
+
+      document.getElementById('roadmap-grid').innerHTML = DATA.future_roadmap.map(r => `
+        <div class="p-3 rounded-lg bg-[var(--content)] border border-[var(--border)] space-y-1">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-bold">${r.title}</span>
+            <span class="px-1.5 py-0.5 rounded text-xs font-semibold" style="background: rgba(16,185,129,0.12); color: ${r.status === 'LIVE' ? 'var(--success)' : 'var(--warning)'};">${r.status}</span>
+          </div>
+          <p class="text-xs text-[var(--muted-foreground)]">${r.desc}</p>
+        </div>
+      `).join('');
+    }
+
+    // 6. MODAL & PAPER TRADING
+    function openModal(symbol) {
+      const s = DATA.stocks.find(x => x.symbol === symbol);
+      if (!s) return;
+      activeSymbol = symbol;
+      document.getElementById('m-name').textContent = s.name;
+      const sigEl = document.getElementById('m-signal');
+      sigEl.textContent = s.signal;
+      sigEl.setAttribute('style', signalBadgeStyle(s.signal));
+      document.getElementById('m-sub').textContent = `${s.symbol} • ${s.sector} • ${s.asset_type} • ${s.hold_window} • Risk: ${s.risk_level}`;
+      document.getElementById('m-price').textContent = fmtINR(s.price, 2);
+      const chgEl = document.getElementById('m-chg');
+      chgEl.textContent = `${s.day_chg >= 0 ? '+' : ''}${s.day_chg.toFixed(2)} (${fmtPct(s.day_chg_pct)})`;
+      chgEl.className = `text-sm font-semibold tabular-nums ${pctCls(s.day_chg_pct)}`;
+      document.getElementById('m-date').textContent = `As of ${s.last_date}`;
+      document.getElementById('m-chart').innerHTML = detailedChartSVG(s);
+      document.getElementById('m-entry').textContent = `₹${Math.round(s.entry_low).toLocaleString('en-IN')}–₹${Math.round(s.entry_high).toLocaleString('en-IN')}`;
+      document.getElementById('m-targets').textContent = `₹${Math.round(s.target1).toLocaleString('en-IN')} / ₹${Math.round(s.target2).toLocaleString('en-IN')}`;
+      document.getElementById('m-sl').textContent = `₹${Math.round(s.stop_loss).toLocaleString('en-IN')} (${fmtPct(s.risk_sl_pct)})`;
+      document.getElementById('m-rsi-rr').textContent = `RSI ${s.rsi14} • 1:${s.rr_ratio}`;
+      document.getElementById('m-why').textContent = s.why_buy;
+      document.getElementById('m-etime').textContent = s.entry_time;
+      document.getElementById('m-xtime').textContent = s.exit_time;
+      document.getElementById('m-trade-msg').textContent = '';
+
+      updateWatchBtn();
+      updateHoldingInfo();
+      updateOrderTotal();
+      const modal = document.getElementById('detail-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeModal() {
+      const modal = document.getElementById('detail-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function updateWatchBtn() {
+      const isWatched = pf.watchlist.includes(activeSymbol);
+      document.getElementById('m-star-btn').textContent = isWatched ? '★ Watching' : '☆ Watch';
+    }
+    function toggleWatchlist() {
+      if (!activeSymbol) return;
+      if (pf.watchlist.includes(activeSymbol)) pf.watchlist = pf.watchlist.filter(x => x !== activeSymbol);
+      else pf.watchlist.push(activeSymbol);
+      savePortfolio();
+      updateWatchBtn();
+    }
+    function updateHoldingInfo() {
+      const h = pf.holdings[activeSymbol];
+      document.getElementById('m-holding-info').textContent = h ? `Held: ${h.qty} @ ₹${h.avg.toFixed(1)}` : 'Held: 0 shares';
+    }
+    function updateOrderTotal() {
+      const s = DATA.stocks.find(x => x.symbol === activeSymbol);
+      const qty = Math.max(1, parseInt(document.getElementById('m-qty').value || '1', 10));
+      if (!s) return;
+      document.getElementById('m-total').textContent = `Est. Value: ${fmtINR(s.price * qty, 0)}`;
+    }
+
+    function executePaperTrade(side) {
+      const s = DATA.stocks.find(x => x.symbol === activeSymbol);
+      const qty = Math.max(1, parseInt(document.getElementById('m-qty').value || '0', 10));
+      const msg = document.getElementById('m-trade-msg');
+      if (!s || qty <= 0) return;
+
+      const value = s.price * qty;
+      if (side === 'BUY') {
+        if (value > pf.cash) {
+          msg.textContent = `Insufficient virtual cash (${fmtINR(pf.cash)} left).`;
+          msg.className = 'text-xs font-medium text-[var(--error)]';
+          return;
+        }
+        const cur = pf.holdings[s.symbol] || { qty: 0, avg: 0, name: s.name };
+        const newQty = cur.qty + qty;
+        cur.avg = ((cur.avg * cur.qty) + value) / newQty;
+        cur.qty = newQty;
+        pf.holdings[s.symbol] = cur;
+        pf.cash -= value;
+        pf.history.unshift({ ts: new Date().toLocaleString('en-IN'), side: 'BUY', symbol: s.symbol, name: s.name, qty, price: s.price });
+        msg.textContent = `✓ Bought ${qty} ${s.symbol} @ ₹${s.price.toFixed(2)} (virtual)`;
+        msg.className = 'text-xs font-medium text-[var(--success)]';
+      } else {
+        const cur = pf.holdings[s.symbol];
+        if (!cur || cur.qty < qty) {
+          msg.textContent = `You only hold ${cur ? cur.qty : 0} virtual shares.`;
+          msg.className = 'text-xs font-medium text-[var(--error)]';
+          return;
+        }
+        cur.qty -= qty;
+        if (cur.qty === 0) delete pf.holdings[s.symbol];
+        pf.cash += value;
+        pf.history.unshift({ ts: new Date().toLocaleString('en-IN'), side: 'SELL', symbol: s.symbol, name: s.name, qty, price: s.price });
+        msg.textContent = `✓ Sold ${qty} ${s.symbol} @ ₹${s.price.toFixed(2)} (virtual)`;
+        msg.className = 'text-xs font-medium text-[var(--success)]';
+      }
+      savePortfolio();
+      updateHoldingInfo();
+      renderPortfolio();
+    }
+
+    function resetPortfolio() {
+      pf = { cash: START_CASH, holdings: {}, history: [], watchlist: ['NIFTYBEES.NS', 'GOLDBEES.NS', 'HDFCBANK.NS'] };
+      savePortfolio();
+      renderPortfolio();
+    }
+
+    function renderPortfolio() {
+      let inv = 0, curVal = 0;
+      const entries = Object.entries(pf.holdings);
+      const rows = entries.map(([sym, h]) => {
+        const live = DATA.stocks.find(x => x.symbol === sym);
+        const ltp = live ? live.price : h.avg;
+        const cost = h.avg * h.qty;
+        const val = ltp * h.qty;
+        const pnl = val - cost;
+        const pnlPct = cost ? (pnl / cost) * 100 : 0;
+        inv += cost;
+        curVal += val;
+        return `
+          <tr class="hover:bg-[var(--content)] cursor-pointer" onclick="openModal('${sym}')">
+            <td class="py-2.5 px-3"><div class="font-semibold text-xs sm:text-sm">${h.name}</div><div class="text-xs text-[var(--muted-foreground)]">${sym}</div></td>
+            <td class="py-2.5 px-3 text-right tabular-nums text-xs">${h.qty}</td>
+            <td class="py-2.5 px-3 text-right tabular-nums text-xs">₹${h.avg.toFixed(2)}</td>
+            <td class="py-2.5 px-3 text-right tabular-nums text-xs font-semibold">₹${ltp.toFixed(2)}</td>
+            <td class="py-2.5 px-3 text-right tabular-nums text-xs font-bold ${pctCls(pnl)}">${fmtINR(pnl)} (${fmtPct(pnlPct)})</td>
+            <td class="py-2.5 px-3 text-right"><button class="px-2 py-1 rounded text-xs font-semibold bg-[var(--content)] border border-[var(--border)] cursor-pointer">Manage</button></td>
+          </tr>`;
+      }).join('');
+
+      document.getElementById('pf-cash').textContent = fmtINR(pf.cash, 0);
+      document.getElementById('pf-invested').textContent = fmtINR(inv, 0);
+      document.getElementById('pf-current').textContent = fmtINR(curVal, 0);
+      const totPnl = curVal - inv;
+      const pnlEl = document.getElementById('pf-pnl');
+      pnlEl.textContent = `${totPnl >= 0 ? '+' : ''}${fmtINR(totPnl, 0)}`;
+      pnlEl.className = `text-lg sm:text-xl font-bold tabular-nums mt-0.5 ${pctCls(totPnl)}`;
+
+      document.getElementById('pf-tbody').innerHTML = rows || `<tr><td colspan="6" class="py-6 text-center text-xs text-[var(--muted-foreground)]">No virtual positions yet. Click any stock in “Entry &amp; Exit Signals” to paper trade with ₹10,00,000!</td></tr>`;
+
+      document.getElementById('watchlist-box').innerHTML = pf.watchlist.length ? pf.watchlist.map(sym => {
+        const s = DATA.stocks.find(x => x.symbol === sym);
+        if (!s) return '';
+        return `<button onclick="openModal('${sym}')" class="w-full py-2 flex items-center justify-between text-left hover:opacity-80 cursor-pointer">
+          <div><div class="text-xs font-semibold">${s.name}</div><div class="text-xs text-[var(--muted-foreground)]">${s.signal}</div></div>
+          <div class="text-right tabular-nums text-xs"><div class="font-bold">₹${s.price.toFixed(1)}</div><div class="${pctCls(s.day_chg_pct)}">${fmtPct(s.day_chg_pct)}</div></div>
+        </button>`;
+      }).join('') : `<div class="py-4 text-xs text-[var(--muted-foreground)]">Empty watchlist — star any stock to track it here.</div>`;
+
+      document.getElementById('history-box').innerHTML = pf.history.length ? pf.history.map(h => `
+        <div class="py-2 flex items-center justify-between text-xs">
+          <div><strong class="${h.side === 'BUY' ? 'text-[var(--success)]' : 'text-[var(--error)]'}">${h.side}</strong> ${h.qty} × ${h.name}<div class="text-[var(--muted-foreground)]">${h.ts}</div></div>
+          <div class="tabular-nums font-semibold">@ ₹${h.price.toFixed(2)}</div>
+        </div>
+      `).join('') : `<div class="py-4 text-xs text-[var(--muted-foreground)]">No orders executed yet.</div>`;
+    }
+
+    // INIT
+    savePortfolio();
+    renderExplore();
+    renderSignals();
+    renderMFs();
+    renderBonds();
+    renderPlaybookAndRoadmap();
+    updateCalc();
+    switchTab('explore');
+  </script>
+</body>
+</html>

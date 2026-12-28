@@ -1,0 +1,56 @@
+name: Daily Groww-Style Wealth Automation
+
+on:
+  # 100% FREE — Runs 2x EVERY WEEKDAY (Mon-Fri) aligned with NSE market hours (IST)
+  # 03:15 UTC = 08:45 AM IST (Pre-Market Entry/Exit Briefing before 9:15 AM open)
+  # 10:30 UTC = 04:00 PM IST (Post-Market Recap + Fresh AMFI Mutual Fund NAVs)
+  schedule:
+    - cron: "15 3 * * 1-5"
+    - cron: "30 10 * * 1-5"
+
+  # Manual trigger anytime from GitHub Actions tab
+  workflow_dispatch:
+    inputs:
+      send_telegram:
+        description: "Send push alert to Telegram (requires TELEGRAM_BOT_TOKEN & TELEGRAM_CHAT_ID secrets)"
+        required: false
+        default: "true"
+        type: choice
+        options:
+          - "true"
+          - "false"
+
+permissions:
+  contents: write
+
+jobs:
+  update-market-intelligence:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Fetch live NSE, AMFI MF & Bond data and rebuild dashboard
+        env:
+          SEND_TELEGRAM: ${{ github.event.inputs.send_telegram || 'true' }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: python3 src/fetch_and_build.py
+
+      - name: Commit & push updated reports and dashboard
+        run: |
+          git config user.name "groww-wealth-bot"
+          git config user.email "bot@users.noreply.github.com"
+          git add data/market_data.json reports/latest_report.md docs/index.html
+          if git diff --cached --quiet; then
+            echo "No changes to commit."
+          else
+            git commit -m "chore: update daily market signals, MF NAVs & bond yields"
+            git push
+          fi
