@@ -35,7 +35,7 @@ from config import (
     TAX_RULES_2026,
     FUTURE_ROADMAP,
 )
-from notify import send_telegram_alert, send_whatsapp_alert
+from notify import send_telegram_alert
 
 ROOT = Path(__file__).resolve().parent.parent
 DATA_DIR = ROOT / "data"
@@ -414,48 +414,42 @@ def _is_scheduled_brief_slot(now_ist: datetime) -> str | None:
     return None
 
 
-def build_whatsapp_digest(data: dict[str, Any], flips: list[dict[str, Any]], slot_label: str) -> str:
+def build_telegram_digest(data: dict[str, Any], flips: list[dict[str, Any]], slot_label: str) -> str:
     nifty = next((i for i in data["indices"] if i["symbol"] == "^NSEI"), None)
     bnk = next((i for i in data["indices"] if i["symbol"] == "^NSEBANK"), None)
     vix = data.get("india_vix")
     lines = [
-        f"📈 *LIVE NSE ALERT — {slot_label}*",
-        f"🕒 {data['generated_at_ist']} | {data['market_status']['label']}",
+        f"<b>LIVE NSE BRIEF — {slot_label}</b>",
+        f"{data['generated_at_ist']} | {data['market_status']['label']}",
     ]
     if nifty:
-        lines.append(f"• *NIFTY 50:* {nifty['price']:,.2f} ({nifty['day_chg_pct']:+.2f}%) RSI {nifty['rsi14']}")
+        lines.append(f"• <b>NIFTY 50:</b> {nifty['price']:,.2f} ({nifty['day_chg_pct']:+.2f}%) RSI {nifty['rsi14']}")
     if bnk:
-        lines.append(f"• *BANK NIFTY:* {bnk['price']:,.2f} ({bnk['day_chg_pct']:+.2f}%)")
+        lines.append(f"• <b>BANK NIFTY:</b> {bnk['price']:,.2f} ({bnk['day_chg_pct']:+.2f}%)")
     if vix is not None:
-        lines.append(f"• *INDIA VIX:* {vix:.2f} | Mood: {data['market_mood']}")
+        lines.append(f"• <b>INDIA VIX:</b> {vix:.2f} | Mood: {data['market_mood']}")
 
     if flips:
         lines.append("")
-        lines.append("🚨 *LIVE SIGNAL FLIPS:*")
+        lines.append("<b>SIGNAL FLIPS:</b>")
         for f in flips[:6]:
             lines.append(
-                f"• *{f['name']}* ₹{f['price']:,.1f}: {f['old']} → *{f['new']}*\n"
-                f"  Entry ₹{f['entry_low']:,.0f}–{f['entry_high']:,.0f} | T1 ₹{f['target1']:,.0f} | SL ₹{f['stop_loss']:,.0f}"
+                f"• <b>{f['name']}</b> ₹{f['price']:,.1f}: {f['old']} → <b>{f['new']}</b> "
+                f"(Entry ₹{f['entry_low']:,.0f}–{f['entry_high']:,.0f} | T1 ₹{f['target1']:,.0f} | SL ₹{f['stop_loss']:,.0f})"
             )
     else:
         top_buys = [s for s in data["stocks"] if "STRONG BUY" in s["signal"]][:5]
         lines.append("")
-        lines.append("✅ *TOP LIVE BUY SETUPS:*")
+        lines.append("<b>TOP BUY SETUPS:</b>")
         for s in top_buys:
             lines.append(
-                f"• *{s['name']}* [{s['horizon'].upper()}] ₹{s['price']:,.1f} ({s['day_chg_pct']:+.2f}%)\n"
-                f"  Entry ₹{s['entry_low']:,.0f}–{s['entry_high']:,.0f} | T1 ₹{s['target1']:,.0f} | SL ₹{s['stop_loss']:,.0f}"
+                f"• <b>{s['name']}</b> [{s['horizon'].upper()}] ₹{s['price']:,.1f} "
+                f"(Entry ₹{s['entry_low']:,.0f}–{s['entry_high']:,.0f} | T1 ₹{s['target1']:,.0f} | SL ₹{s['stop_loss']:,.0f})"
             )
 
     lines.append("")
-    lines.append("⏰ Best Entry: 9:30–10:15 AM or 2:45–3:25 PM IST")
-    lines.append(f"🔗 Live App: {LIVE_DASHBOARD_URL}")
+    lines.append(f"Live App: {LIVE_DASHBOARD_URL}")
     return "\n".join(lines)
-
-
-def build_telegram_digest(data: dict[str, Any], flips: list[dict[str, Any]]) -> str:
-    txt = build_whatsapp_digest(data, flips, data["market_status"]["label"])
-    return txt.replace("*", "")
 
 
 def main() -> int:
@@ -480,22 +474,14 @@ def main() -> int:
 
     inject_html(data, DOCS_DIR / "index.html")
 
-    # Smart dedupe alerts: send WhatsApp/Telegram on briefing windows, real signal flips, or FORCE_ALERT=true
+    # Track live signal flips (optional Telegram alert only if explicitly enabled)
     state_path = DATA_DIR / "last_alert_state.json"
     flips, cur_signals = _detect_signal_flips(data, state_path)
-    force = os.environ.get("FORCE_ALERT", "false").lower() == "true"
     slot = _is_scheduled_brief_slot(now_ist)
-    should_alert = force or bool(flips) or (slot is not None)
-    slot_label = slot or ("LIVE FLIP ALERT" if flips else "MANUAL TEST")
+    slot_label = slot or ("LIVE FLIP ALERT" if flips else "UPDATE")
 
-    print(f"[alerts] force={force} slot={slot} flips={len(flips)} should_alert={should_alert}", flush=True)
-
-    if should_alert and os.environ.get("SEND_WHATSAPP", "true").lower() == "true":
-        wa_msg = build_whatsapp_digest(data, flips, slot_label)
-        send_whatsapp_alert(wa_msg)
-
-    if should_alert and os.environ.get("SEND_TELEGRAM", "false").lower() == "true":
-        send_telegram_alert(build_telegram_digest(data, flips))
+    if os.environ.get("SEND_TELEGRAM", "false").lower() == "true" and (slot or flips):
+        send_telegram_alert(build_telegram_digest(data, flips, slot_label))
 
     state_path.write_text(
         json.dumps({"updated_ist": data["generated_at_ist"], "signals": cur_signals}, indent=2),

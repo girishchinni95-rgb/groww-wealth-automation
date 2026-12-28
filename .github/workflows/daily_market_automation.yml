@@ -1,37 +1,20 @@
-name: Live NSE, MF & WhatsApp Wealth Automation
+name: Live NSE, MF & Bond Wealth Automation
 
 on:
   # 100% FREE on public repos — Updates LIVE throughout NSE Market Hours (Mon-Fri, IST)!
-  # 03:15 UTC = 08:45 AM IST (Pre-Market Briefing + WhatsApp Alert)
-  # 03:45-09:45 UTC = 09:15 AM - 03:15 PM IST (Every 30 min LIVE quotes + Signal-Flip WhatsApp Alerts!)
-  # 06:45 UTC = 12:15 PM IST (Mid-Day Live WhatsApp Briefing)
-  # 10:30 UTC = 04:00 PM IST (Post-Market Close + Fresh AMFI MF NAVs + WhatsApp Alert)
+  # 03:15 UTC = 08:45 AM IST (Pre-Market Briefing)
+  # 04:15-09:45 UTC = 09:45 AM - 03:15 PM IST (Every 30 min LIVE quotes & signals)
+  # 10:30 UTC = 04:00 PM IST (Post-Market Close + Fresh AMFI MF NAVs)
   schedule:
     - cron: "15 3 * * 1-5"
     - cron: "15,45 4-9 * * 1-5"
     - cron: "30 10 * * 1-5"
 
-  # Manual trigger anytime (use force_alert=true to test WhatsApp right away!)
+  # Manual trigger anytime from the Actions tab
   workflow_dispatch:
     inputs:
-      send_whatsapp:
-        description: "Send WhatsApp alert (CallMeBot or Meta Cloud API secrets)"
-        required: false
-        default: "true"
-        type: choice
-        options:
-          - "true"
-          - "false"
-      force_alert:
-        description: "Force-send WhatsApp alert immediately even outside scheduled windows"
-        required: false
-        default: "true"
-        type: choice
-        options:
-          - "true"
-          - "false"
       send_telegram:
-        description: "Also send Telegram alert (optional)"
+        description: "Optional Telegram alert (requires TELEGRAM_BOT_TOKEN & TELEGRAM_CHAT_ID secrets)"
         required: false
         default: "false"
         type: choice
@@ -55,19 +38,9 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Fetch LIVE NSE ticks, India VIX, AMFI NAVs & dispatch WhatsApp alerts
+      - name: Fetch LIVE NSE ticks, India VIX & AMFI NAVs and rebuild dashboard
         env:
-          SEND_WHATSAPP: ${{ github.event.inputs.send_whatsapp || 'true' }}
-          FORCE_ALERT: ${{ github.event.inputs.force_alert || 'false' }}
           SEND_TELEGRAM: ${{ github.event.inputs.send_telegram || 'false' }}
-          # Free CallMeBot WhatsApp secrets (easiest 60-sec setup)
-          WHATSAPP_PHONE: ${{ secrets.WHATSAPP_PHONE }}
-          CALLMEBOT_API_KEY: ${{ secrets.CALLMEBOT_API_KEY }}
-          # Official Meta WhatsApp Cloud API secrets (optional alternative)
-          WA_ACCESS_TOKEN: ${{ secrets.WA_ACCESS_TOKEN }}
-          WA_PHONE_NUMBER_ID: ${{ secrets.WA_PHONE_NUMBER_ID }}
-          WA_RECIPIENT_PHONE: ${{ secrets.WA_RECIPIENT_PHONE }}
-          # Optional Telegram secrets
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
         run: python3 -u src/fetch_and_build.py
