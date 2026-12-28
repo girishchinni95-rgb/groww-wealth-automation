@@ -1,16 +1,16 @@
 # Groww-Style Daily Wealth, Signals, Mutual Fund & Bond Report
-**Updated:** 28 Dec 2026, 03:44 PM IST | **Market Mood:** NEUTRAL — Ideal Staggered Buying | **RBI Repo Rate:** 6.0%
+**Updated:** 28 Dec 2026, 03:53 PM IST | **Market Mood:** NEUTRAL — Ideal Staggered Buying | **RBI Repo Rate:** 6.0%
 
 > Educational research & automated signal report only — NOT SEBI-registered investment advice.
 
 ## 1. Benchmark Indices
 | Index | Price | 1D % | RSI(14) | Support | Resistance | Signal |
 | :--- | ---: | ---: | ---: | ---: | ---: | :--- |
-| NIFTY 50 | 25,390.65 | +0.44% | 48.9 | 25,025.53 | 26,150.55 | **BUY / ACCUMULATE** |
-| SENSEX | 82,179.20 | -0.00% | 45.8 | 81,185.08 | 85,230.97 | **BUY / ACCUMULATE** |
-| BANK NIFTY | 63,391.75 | +0.66% | 54.9 | 61,361.24 | 64,843.45 | **STRONG BUY** |
+| NIFTY 50 | 25,390.65 | +0.44% | 48.9 | 25,025.52 | 26,150.55 | **BUY / ACCUMULATE** |
+| SENSEX | 82,591.99 | +0.50% | 49.0 | 81,201.25 | 85,230.97 | **BUY / ACCUMULATE** |
+| BANK NIFTY | 63,391.75 | +0.66% | 54.9 | 61,361.22 | 64,843.45 | **STRONG BUY** |
 | NIFTY IT | 31,871.55 | +0.92% | 42.7 | 31,397.00 | 35,322.00 | **HOLD / WATCH** |
-| INDIA VIX | 12.96 | +2.33% | 34.9 | 12.47 | 18.46 | **EXIT / AVOID** |
+| INDIA VIX | 12.95 | +2.25% | 34.8 | 12.47 | 18.46 | **EXIT / AVOID** |
 
 ## 2. Short-Term Swing Picks (2 Weeks – 3 Months)
 | Asset | Price | Signal | Entry Zone | Target 1 | Target 2 | Stop-Loss | R:R | RSI |

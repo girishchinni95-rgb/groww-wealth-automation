@@ -74,8 +74,129 @@
 
     <!-- TAB 1: EXPLORE -->
     <section id="tab-explore" class="tab-panel space-y-5 fade-in">
-      <!-- Live Indices -->
-      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3" id="indices-grid"></div>
+      <!-- Live Indices (clickable to load full live chart!) -->
+      <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5" id="indices-grid"></div>
+
+      <!-- GROWW-STYLE LIVE CHART TERMINAL -->
+      <div id="live-terminal" class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
+        <!-- Left 8 cols: Full Interactive Multi-Timeframe Chart -->
+        <div class="lg:col-span-8 rounded-2xl bg-[var(--card)] border border-[var(--border)] p-3.5 sm:p-5 flex flex-col gap-3 min-w-0">
+          <!-- Symbol Header & Live Hover Readout -->
+          <div class="flex flex-wrap items-start justify-between gap-2">
+            <div class="min-w-0">
+              <div class="flex items-center gap-2 flex-wrap">
+                <h2 id="term-name" class="text-base sm:text-xl font-bold leading-tight truncate">NIFTY 50</h2>
+                <span id="term-badge" class="px-2 py-0.5 rounded-full text-xs font-bold"></span>
+              </div>
+              <div class="flex items-baseline gap-2.5 flex-wrap mt-1">
+                <span id="term-price" class="text-2xl sm:text-3xl font-bold tabular-nums">—</span>
+                <span id="term-delta" class="text-xs sm:text-sm font-semibold tabular-nums">—</span>
+                <span id="term-tf-lbl" class="text-xs text-[var(--muted-foreground)]">1D</span>
+              </div>
+              <p id="term-ohlc" class="text-xs text-[var(--muted-foreground)] tabular-nums mt-0.5 h-4 truncate"></p>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <div class="inline-flex rounded-lg overflow-hidden border border-[var(--border)] text-xs">
+                <button id="term-type-line" onclick="setTermType('line')" class="px-2.5 py-1 font-semibold cursor-pointer bg-[var(--primary)] text-[var(--primary-foreground)]">Area</button>
+                <button id="term-type-candle" onclick="setTermType('candle')" class="px-2.5 py-1 font-semibold cursor-pointer bg-[var(--content)] text-[var(--foreground)]">Candle</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Interactive HiDPI Canvas -->
+          <div class="relative w-full h-[250px] sm:h-[310px] rounded-xl bg-[var(--content)] border border-[var(--border)] overflow-hidden">
+            <canvas id="term-canvas" class="w-full h-full block cursor-crosshair touch-none"></canvas>
+            <div id="term-loading" class="hidden absolute inset-0 flex items-center justify-center text-xs font-semibold text-[var(--muted-foreground)] bg-[var(--card)]/70">Loading candles…</div>
+          </div>
+
+          <!-- Timeframes + Technical Overlays -->
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="inline-flex flex-wrap items-center gap-1" id="term-tfs">
+              <button data-tf="1d" onclick="setTermTF('1d')" class="tf-btn px-2.5 py-1 rounded-md text-xs font-bold border border-[var(--border)] cursor-pointer">1D</button>
+              <button data-tf="1w" onclick="setTermTF('1w')" class="tf-btn px-2.5 py-1 rounded-md text-xs font-bold border border-[var(--border)] cursor-pointer">1W</button>
+              <button data-tf="1m" onclick="setTermTF('1m')" class="tf-btn px-2.5 py-1 rounded-md text-xs font-bold border border-[var(--border)] cursor-pointer">1M</button>
+              <button data-tf="6m" onclick="setTermTF('6m')" class="tf-btn px-2.5 py-1 rounded-md text-xs font-bold border border-[var(--border)] cursor-pointer">6M</button>
+              <button data-tf="1y" onclick="setTermTF('1y')" class="tf-btn px-2.5 py-1 rounded-md text-xs font-bold border border-[var(--border)] cursor-pointer">1Y</button>
+              <button data-tf="2y" onclick="setTermTF('2y')" class="tf-btn px-2.5 py-1 rounded-md text-xs font-bold border border-[var(--border)] cursor-pointer">2Y</button>
+            </div>
+            <div class="flex items-center gap-1.5 text-xs">
+              <button id="ov-ema" onclick="toggleOverlay('ema')" class="px-2 py-1 rounded-md font-semibold border border-[var(--border)] cursor-pointer">EMA 20</button>
+              <button id="ov-levels" onclick="toggleOverlay('levels')" class="px-2 py-1 rounded-md font-semibold border border-[var(--border)] cursor-pointer">Entry/T1/SL</button>
+            </div>
+          </div>
+
+          <!-- Quick Stock Switcher Pills -->
+          <div class="flex items-center gap-1.5 overflow-x-auto tab-scroll pt-1 border-t border-[var(--border)]" id="term-pills"></div>
+        </div>
+
+        <!-- Right 4 cols: Groww-Style Actionable Entry/Exit Plan & Position Risk Sizer -->
+        <div class="lg:col-span-4 rounded-2xl bg-[var(--card)] border border-[var(--border)] p-3.5 sm:p-5 flex flex-col justify-between gap-3.5">
+          <div class="space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <h3 class="text-sm font-bold">Live Entry / Exit Plan</h3>
+              <span id="tp-horizon" class="text-xs font-medium text-[var(--muted-foreground)] uppercase"></span>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2 text-xs">
+              <div class="p-2.5 rounded-lg bg-[var(--content)] border border-[var(--border)]">
+                <div class="text-[var(--muted-foreground)]">Best Entry Zone</div>
+                <div id="tp-entry" class="font-bold tabular-nums mt-0.5 text-xs sm:text-sm">—</div>
+              </div>
+              <div class="p-2.5 rounded-lg bg-[var(--content)] border border-[var(--border)]">
+                <div class="text-[var(--muted-foreground)]">Risk : Reward</div>
+                <div id="tp-rr" class="font-bold tabular-nums mt-0.5 text-xs sm:text-sm">—</div>
+              </div>
+              <div class="p-2.5 rounded-lg bg-[var(--content)] border border-[var(--border)]">
+                <div class="text-[var(--muted-foreground)]">Target 1 / Target 2</div>
+                <div id="tp-targets" class="font-bold tabular-nums text-[var(--success)] mt-0.5">—</div>
+              </div>
+              <div class="p-2.5 rounded-lg bg-[var(--content)] border border-[var(--border)]">
+                <div class="text-[var(--muted-foreground)]">GTT Stop-Loss</div>
+                <div id="tp-sl" class="font-bold tabular-nums text-[var(--error)] mt-0.5">—</div>
+              </div>
+            </div>
+
+            <div class="space-y-1.5 text-xs p-2.5 rounded-lg bg-[var(--content)] border border-[var(--border)]">
+              <div class="flex justify-between"><span class="text-[var(--muted-foreground)]">RSI (14)</span><strong id="tp-rsi" class="tabular-nums">—</strong></div>
+              <div class="flex justify-between"><span class="text-[var(--muted-foreground)]">Support / Resistance</span><strong id="tp-sr" class="tabular-nums">—</strong></div>
+              <div class="flex justify-between"><span class="text-[var(--muted-foreground)]">52W Low / High</span><strong id="tp-52w" class="tabular-nums">—</strong></div>
+              <div class="flex justify-between"><span class="text-[var(--muted-foreground)]">EMA 50 / 200</span><strong id="tp-ema" class="tabular-nums">—</strong></div>
+            </div>
+
+            <div class="text-xs space-y-1">
+              <div><strong>⏰ Buy Time (IST):</strong> <span id="tp-etime" class="text-[var(--muted-foreground)]"></span></div>
+              <div><strong>🏁 Exit Rule:</strong> <span id="tp-xtime" class="text-[var(--muted-foreground)]"></span></div>
+            </div>
+
+            <!-- Interactive Position Risk Sizer -->
+            <div class="p-3 rounded-xl bg-[var(--content)] border border-[var(--border)] space-y-2 text-xs">
+              <div class="flex items-center justify-between gap-2">
+                <label class="font-bold">Capital Risk Sizer (₹)</label>
+                <input id="rs-budget" type="number" min="1000" step="5000" value="50000" oninput="updateRiskSizer()" class="w-24 px-2 py-1 rounded bg-[var(--card)] border border-[var(--border)] text-right font-bold tabular-nums text-[var(--foreground)]" />
+              </div>
+              <div class="grid grid-cols-3 gap-1.5 text-center tabular-nums">
+                <div class="p-1.5 rounded bg-[var(--card)] border border-[var(--border)]">
+                  <div class="text-[var(--muted-foreground)]">Qty</div>
+                  <div id="rs-qty" class="font-bold">—</div>
+                </div>
+                <div class="p-1.5 rounded bg-[var(--card)] border border-[var(--border)]">
+                  <div class="text-[var(--muted-foreground)]">Max Risk</div>
+                  <div id="rs-loss" class="font-bold text-[var(--error)]">—</div>
+                </div>
+                <div class="p-1.5 rounded bg-[var(--card)] border border-[var(--border)]">
+                  <div class="text-[var(--muted-foreground)]">Profit @T1</div>
+                  <div id="rs-gain" class="font-bold text-[var(--success)]">—</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="flex gap-2">
+            <a id="tp-groww" href="https://groww.in/stocks" target="_blank" rel="noopener noreferrer" class="flex-1 text-center py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 transition">Open on Groww ↗</a>
+            <button id="tp-detail-btn" onclick="openModal(termSymbol)" class="px-3 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-[var(--content)] border border-[var(--border)] hover:opacity-90 cursor-pointer">Full Plan</button>
+          </div>
+        </div>
+      </div>
 
       <!-- Summary Counters -->
       <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
@@ -625,6 +746,42 @@
     </div>
   </div>
 
+  <!-- MUTUAL FUND INTERACTIVE NAV CHART MODAL -->
+  <div id="mf-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-3 modal-backdrop" onclick="if(event.target===this) closeMFModal()">
+    <div class="w-full max-w-xl max-h-[90vh] overflow-y-auto rounded-2xl bg-[var(--card)] border border-[var(--border)] p-4 sm:p-5 space-y-3.5">
+      <div class="flex items-start justify-between gap-2">
+        <div class="min-w-0">
+          <h2 id="mfm-name" class="text-base font-bold leading-snug"></h2>
+          <p id="mfm-sub" class="text-xs text-[var(--muted-foreground)] mt-0.5"></p>
+        </div>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <a id="mfm-groww" href="https://groww.in/mutual-funds" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-[var(--primary)] text-[var(--primary-foreground)]">Groww ↗</a>
+          <button onclick="closeMFModal()" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-[var(--content)] border border-[var(--border)] cursor-pointer">✕</button>
+        </div>
+      </div>
+      <div class="flex items-baseline gap-3 flex-wrap">
+        <span id="mfm-nav" class="text-2xl font-bold tabular-nums"></span>
+        <span id="mfm-ret" class="text-sm font-semibold tabular-nums"></span>
+        <span id="mfm-date" class="text-xs text-[var(--muted-foreground)]"></span>
+      </div>
+      <div id="mfm-hover" class="text-xs text-[var(--muted-foreground)] tabular-nums h-4"></div>
+      <div class="relative w-full h-[210px] rounded-xl bg-[var(--content)] border border-[var(--border)] overflow-hidden">
+        <canvas id="mf-canvas" class="w-full h-full block cursor-crosshair touch-none"></canvas>
+      </div>
+      <div class="flex items-center justify-between gap-2 text-xs">
+        <div class="inline-flex gap-1">
+          <button id="mfm-tf-1y" onclick="setMFMtf('1y')" class="px-2.5 py-1 rounded border border-[var(--border)] font-bold cursor-pointer bg-[var(--primary)] text-[var(--primary-foreground)]">1Y NAV</button>
+          <button id="mfm-tf-3y" onclick="setMFMtf('3y')" class="px-2.5 py-1 rounded border border-[var(--border)] font-bold cursor-pointer bg-[var(--content)] text-[var(--foreground)]">3Y NAV</button>
+        </div>
+        <span id="mfm-exit" class="text-[var(--muted-foreground)] truncate"></span>
+      </div>
+      <div class="p-3 rounded-xl bg-[var(--content)] border border-[var(--border)] text-xs space-y-1">
+        <div><strong>Why pick:</strong> <span id="mfm-why" class="text-[var(--muted-foreground)]"></span></div>
+        <div><strong>Ideal horizon:</strong> <span id="mfm-horizon"></span> • <strong>Risk:</strong> <span id="mfm-risk"></span></div>
+      </div>
+    </div>
+  </div>
+
   <script>
     let DATA = __MARKET_DATA_JSON__;
 
@@ -816,16 +973,18 @@
       document.getElementById('stat-mf').textContent = DATA.counts.mutual_funds;
       document.getElementById('stat-bond').textContent = DATA.counts.bonds;
 
-      document.getElementById('indices-grid').innerHTML = DATA.indices.map(idx => `
-        <div class="p-3.5 rounded-xl bg-[var(--card)] border border-[var(--border)] flex items-center justify-between gap-2">
+      document.getElementById('indices-grid').innerHTML = DATA.indices.map(idx => {
+        const isAct = termSymbol === idx.symbol;
+        return `
+        <button onclick="selectTerminalSymbol('${idx.symbol}')" class="p-3 rounded-xl bg-[var(--card)] border text-left flex items-center justify-between gap-2 transition hover:opacity-90 cursor-pointer ${isAct ? 'border-[var(--primary)] ring-1 ring-[var(--primary)]' : 'border-[var(--border)]'}">
           <div class="min-w-0">
-            <div class="text-xs font-medium text-[var(--muted-foreground)] truncate">${idx.name}</div>
-            <div class="text-base sm:text-lg font-bold tabular-nums mt-0.5">${Number(idx.price).toLocaleString('en-IN', { maximumFractionDigits: 2 })}</div>
-            <div class="text-xs font-semibold tabular-nums ${pctCls(idx.day_chg_pct)}">${fmtPct(idx.day_chg_pct)} <span class="text-[var(--muted-foreground)] font-normal">• RSI ${idx.rsi14}</span></div>
+            <div class="text-xs font-semibold text-[var(--muted-foreground)] truncate">${idx.name}</div>
+            <div class="text-sm sm:text-base font-bold tabular-nums mt-0.5">${Number(idx.price).toLocaleString('en-IN', { maximumFractionDigits: 2 })}</div>
+            <div class="text-xs font-semibold tabular-nums ${pctCls(idx.day_chg_pct)}">${fmtPct(idx.day_chg_pct)}</div>
           </div>
-          ${miniSparkSVG(idx.spark, idx.day_chg >= 0)}
-        </div>
-      `).join('');
+          ${miniSparkSVG(idx.spark, idx.day_chg >= 0, 56, 24)}
+        </button>`;
+      }).join('');
 
       const horizons = [
         { key: 'short', title: 'Short-Term (2W – 3M)', sub: 'Swing momentum • Strict GTT SL' },
@@ -993,9 +1152,9 @@
       document.getElementById('mfs-tbody').innerHTML = rows.map(({ m, grossGain, tax, netGain, netAnnPct }) => {
         const f = v => v !== null ? `<span class="${pctCls(v)}">${v.toFixed(1)}%</span>` : '—';
         return `
-          <tr class="hover:bg-[var(--content)] transition">
+          <tr class="hover:bg-[var(--content)] transition cursor-pointer" onclick="openMFModal(${m.code})">
             <td class="py-2.5 px-3">
-              <div class="font-semibold text-xs sm:text-sm">${m.name}</div>
+              <div class="font-semibold text-xs sm:text-sm">${m.name} <span class="text-xs font-normal text-[var(--link)]">📈</span></div>
               <div class="text-xs text-[var(--muted-foreground)]">${m.category} • Tax: <span class="uppercase font-medium">${m.tax_type.replace('_',' ')}</span> • Exit: ${m.exit_load}</div>
             </td>
             <td class="py-2.5 px-3 text-xs font-medium">${m.horizon_bucket}</td>
@@ -1196,7 +1355,6 @@
       const pctPos = dhigh > dlow ? Math.max(4, Math.min(96, ((s.price - dlow) / (dhigh - dlow)) * 100)) : 50;
       document.getElementById('m-day-marker').style.left = pctPos.toFixed(1) + '%';
 
-      document.getElementById('m-chart').innerHTML = detailedChartSVG(s);
       document.getElementById('m-entry').textContent = `₹${Math.round(s.entry_low).toLocaleString('en-IN')}–₹${Math.round(s.entry_high).toLocaleString('en-IN')}`;
       document.getElementById('m-targets').textContent = `₹${Math.round(s.target1).toLocaleString('en-IN')} / ₹${Math.round(s.target2).toLocaleString('en-IN')}`;
       document.getElementById('m-sl').textContent = `₹${Math.round(s.stop_loss).toLocaleString('en-IN')} (${fmtPct(s.risk_sl_pct)})`;
@@ -1212,6 +1370,7 @@
       const modal = document.getElementById('detail-modal');
       modal.classList.remove('hidden');
       modal.classList.add('flex');
+      requestAnimationFrame(() => renderModalChart());
     }
 
     function closeModal() {
@@ -1486,6 +1645,510 @@
       `).join('') : `<div class="py-4 text-xs text-[var(--muted-foreground)]">No activity logged yet.</div>`;
     }
 
+    // ============================================================
+    // 7. GROWW-STYLE INTERACTIVE HiDPI CANVAS CHART ENGINE
+    //    Supports Area Line + Gradient, Candlestick, Volume Bars,
+    //    EMA-20 overlay, Entry/T1/SL lines, Mouse & Touch Crosshair
+    // ============================================================
+    const EMBEDDED_CHARTS = __EMBEDDED_CHARTS_JSON__;
+    const CHART_CACHE = Object.assign({}, EMBEDDED_CHARTS);
+    let termSymbol = '^NSEI';
+    let termTF = '1d';
+    let termType = 'line';
+    let termOverlays = { ema: true, levels: false };
+    let modalTF = '1d';
+    let modalType = 'line';
+    let activeMFCode = null;
+    let mfmTF = '1y';
+
+    function safeKey(sym) { return String(sym || '').replace(/[^A-Za-z0-9_-]/g, '_'); }
+    function findAnyAsset(sym) {
+      return DATA.indices.find(x => x.symbol === sym) || DATA.stocks.find(x => x.symbol === sym) || null;
+    }
+
+    function fallbackBundleFromSpark(asset) {
+      const sp = (asset && asset.spark) || [];
+      if (sp.length < 2) return null;
+      const nowSec = Math.floor(Date.now() / 1000);
+      const bars = sp.map((c, i) => {
+        const t = nowSec - (sp.length - 1 - i) * 86400;
+        const o = i > 0 ? sp[i - 1] : c;
+        return [t, o, Math.max(o, c), Math.min(o, c), c, 0];
+      });
+      return { symbol: asset.symbol, prev_close: asset.prev_close || bars[0][4], '1d': bars.slice(-2), '1w': bars.slice(-6), '1m': bars.slice(-22), '6m': bars, '1y': bars, '2y': bars };
+    }
+
+    async function getChartBundle(sym) {
+      const k = safeKey(sym);
+      if (CHART_CACHE[k]) return CHART_CACHE[k];
+      try {
+        const res = await fetch(`./charts/${k}.json?t=${Math.floor(Date.now() / 300000)}`);
+        if (res.ok) {
+          const j = await res.json();
+          CHART_CACHE[k] = j;
+          return j;
+        }
+      } catch (e) {}
+      return fallbackBundleFromSpark(findAnyAsset(sym));
+    }
+
+    function fmtBarTime(epochSec, tf) {
+      const d = new Date(epochSec * 1000);
+      if (tf === '1d') return d.toLocaleTimeString('en-IN', { timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit' });
+      if (tf === '1w') return d.toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
+      return d.toLocaleDateString('en-IN', { timeZone: 'Asia/Kolkata', day: '2-digit', month: 'short', year: tf === '2y' ? '2-digit' : undefined });
+    }
+
+    function calcEmaArr(vals, period) {
+      if (!vals.length) return [];
+      const k = 2 / (period + 1);
+      const out = [vals[0]];
+      for (let i = 1; i < vals.length; i++) out.push(vals[i] * k + out[i - 1] * (1 - k));
+      return out;
+    }
+
+    function themeColor(name, fallback) {
+      const v = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+      return v || fallback;
+    }
+
+    function attachAndDrawChart(canvasId, opts) {
+      const canvas = document.getElementById(canvasId);
+      if (!canvas) return;
+      const bars = (opts.bars || []).filter(b => b && b[4] > 0);
+      if (bars.length < 2) {
+        const ctx = canvas.getContext('2d');
+        canvas.width = canvas.clientWidth || 300;
+        canvas.height = canvas.clientHeight || 200;
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        return;
+      }
+
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const rect = canvas.getBoundingClientRect();
+      const W = Math.max(240, Math.round(rect.width));
+      const H = Math.max(160, Math.round(rect.height));
+      canvas.width = Math.round(W * dpr);
+      canvas.height = Math.round(H * dpr);
+
+      const cUp = themeColor('--success', '#00b386');
+      const cDn = themeColor('--error', '#eb5b3c');
+      const cMuted = themeColor('--muted-foreground', '#64748b');
+      const cBorder = themeColor('--border', '#e2e8f0');
+      const cCard = themeColor('--card', '#ffffff');
+      const cBlue = themeColor('--chart-2', '#3b82f6');
+      const cWarn = themeColor('--warning', '#d97706');
+
+      const basePrice = (opts.tf === '1d' && opts.prevClose) ? opts.prevClose : bars[0][4];
+      const lastClose = bars[bars.length - 1][4];
+      const isUp = lastClose >= basePrice;
+      const lineCol = isUp ? cUp : cDn;
+
+      const padL = 8, padR = 58, padT = 14, padB = 22;
+      const hasVol = bars.some(b => (b[5] || 0) > 0);
+      const volH = hasVol ? Math.round(H * 0.16) : 0;
+      const plotW = W - padL - padR;
+      const plotH = H - padT - padB - volH;
+
+      let pMin = Infinity, pMax = -Infinity;
+      for (const b of bars) {
+        if (b[3] < pMin) pMin = b[3];
+        if (b[2] > pMax) pMax = b[2];
+      }
+      if (opts.tf === '1d' && opts.prevClose) {
+        pMin = Math.min(pMin, opts.prevClose);
+        pMax = Math.max(pMax, opts.prevClose);
+      }
+      if (opts.levels && opts.asset && opts.asset.target1 && opts.asset.stop_loss) {
+        pMin = Math.min(pMin, opts.asset.stop_loss * 0.995);
+        pMax = Math.max(pMax, opts.asset.target1 * 1.005);
+      }
+      const padSpan = (pMax - pMin) * 0.08 || (pMax * 0.02) || 1;
+      pMin -= padSpan; pMax += padSpan;
+      const pSpan = pMax - pMin;
+
+      const maxVol = hasVol ? Math.max(...bars.map(b => b[5] || 0), 1) : 1;
+      const xAt = i => padL + (i / (bars.length - 1)) * plotW;
+      const yAt = p => padT + (1 - (p - pMin) / pSpan) * plotH;
+      const closes = bars.map(b => b[4]);
+      const ema20 = opts.ema ? calcEmaArr(closes, Math.min(20, Math.max(5, Math.floor(bars.length / 4)))) : null;
+
+      function paint(hoverIdx) {
+        const ctx = canvas.getContext('2d');
+        ctx.save();
+        ctx.scale(dpr, dpr);
+        ctx.clearRect(0, 0, W, H);
+
+        // Subtle horizontal grid + right Y-axis labels
+        ctx.font = '11px -apple-system, BlinkMacSystemFont, Inter, sans-serif';
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'middle';
+        const ticks = 4;
+        for (let t = 0; t <= ticks; t++) {
+          const val = pMin + (t / ticks) * pSpan;
+          const y = yAt(val);
+          ctx.strokeStyle = cBorder;
+          ctx.globalAlpha = 0.5;
+          ctx.lineWidth = 1;
+          ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(W - padR, y); ctx.stroke();
+          ctx.globalAlpha = 0.9;
+          ctx.fillStyle = cMuted;
+          const lbl = val >= 1000 ? Math.round(val).toLocaleString('en-IN') : val.toFixed(val < 10 ? 2 : 1);
+          ctx.fillText(lbl, W - padR + 6, y);
+        }
+
+        // Bottom X-axis time ticks
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'bottom';
+        ctx.fillStyle = cMuted;
+        const xTicks = [0, Math.floor((bars.length - 1) / 3), Math.floor((bars.length - 1) * 2 / 3), bars.length - 1];
+        for (const xi of xTicks) {
+          const tx = Math.max(padL + 22, Math.min(W - padR - 22, xAt(xi)));
+          ctx.fillText(fmtBarTime(bars[xi][0], opts.tf), tx, H - 4);
+        }
+
+        // Previous close dotted reference on 1D
+        if (opts.tf === '1d' && opts.prevClose) {
+          const py = yAt(opts.prevClose);
+          ctx.save();
+          ctx.strokeStyle = cMuted;
+          ctx.setLineDash([4, 4]);
+          ctx.globalAlpha = 0.7;
+          ctx.beginPath(); ctx.moveTo(padL, py); ctx.lineTo(W - padR, py); ctx.stroke();
+          ctx.restore();
+        }
+
+        // Optional Entry / Target 1 / SL bands
+        if (opts.levels && opts.asset && opts.asset.target1 && opts.asset.stop_loss) {
+          const drawLvl = (val, col, tag) => {
+            const ly = yAt(val);
+            if (ly < padT || ly > padT + plotH) return;
+            ctx.save();
+            ctx.strokeStyle = col;
+            ctx.lineWidth = 1.2;
+            ctx.setLineDash([5, 3]);
+            ctx.globalAlpha = 0.85;
+            ctx.beginPath(); ctx.moveTo(padL, ly); ctx.lineTo(W - padR, ly); ctx.stroke();
+            ctx.fillStyle = col;
+            ctx.textAlign = 'left';
+            ctx.textBaseline = 'bottom';
+            ctx.font = 'bold 10px -apple-system, sans-serif';
+            ctx.fillText(`${tag} ₹${Math.round(val)}`, padL + 4, ly - 2);
+            ctx.restore();
+          };
+          drawLvl(opts.asset.target1, cUp, 'T1');
+          drawLvl(opts.asset.entry_low, cBlue, 'ENTRY');
+          drawLvl(opts.asset.stop_loss, cDn, 'SL');
+        }
+
+        // Volume histogram at bottom
+        if (hasVol) {
+          const vBase = padT + plotH + volH;
+          const bw = Math.max(1.5, Math.min(8, plotW / bars.length * 0.62));
+          for (let i = 0; i < bars.length; i++) {
+            const b = bars[i];
+            const vh = ((b[5] || 0) / maxVol) * (volH - 4);
+            ctx.fillStyle = b[4] >= b[1] ? cUp : cDn;
+            ctx.globalAlpha = 0.25;
+            ctx.fillRect(xAt(i) - bw / 2, vBase - vh, bw, vh);
+          }
+          ctx.globalAlpha = 1;
+        }
+
+        // Main Price Series (Candlestick or Area Line)
+        if (opts.type === 'candle') {
+          const bw = Math.max(2, Math.min(10, plotW / bars.length * 0.65));
+          for (let i = 0; i < bars.length; i++) {
+            const [, o, h, l, c] = bars[i];
+            const x = xAt(i);
+            const col = c >= o ? cUp : cDn;
+            ctx.strokeStyle = col;
+            ctx.fillStyle = col;
+            ctx.lineWidth = 1.1;
+            ctx.beginPath(); ctx.moveTo(x, yAt(h)); ctx.lineTo(x, yAt(l)); ctx.stroke();
+            const top = Math.min(yAt(o), yAt(c));
+            const bh = Math.max(1.5, Math.abs(yAt(c) - yAt(o)));
+            ctx.fillRect(x - bw / 2, top, bw, bh);
+          }
+        } else {
+          // Area gradient fill
+          const grad = ctx.createLinearGradient(0, padT, 0, padT + plotH);
+          grad.addColorStop(0, lineCol + '38');
+          grad.addColorStop(1, lineCol + '02');
+          ctx.beginPath();
+          ctx.moveTo(xAt(0), yAt(bars[0][4]));
+          for (let i = 1; i < bars.length; i++) ctx.lineTo(xAt(i), yAt(bars[i][4]));
+          ctx.lineTo(xAt(bars.length - 1), padT + plotH);
+          ctx.lineTo(xAt(0), padT + plotH);
+          ctx.closePath();
+          ctx.fillStyle = grad;
+          ctx.fill();
+
+          // Crisp Groww line stroke
+          ctx.beginPath();
+          ctx.moveTo(xAt(0), yAt(bars[0][4]));
+          for (let i = 1; i < bars.length; i++) ctx.lineTo(xAt(i), yAt(bars[i][4]));
+          ctx.strokeStyle = lineCol;
+          ctx.lineWidth = 2.1;
+          ctx.lineJoin = 'round';
+          ctx.stroke();
+        }
+
+        // EMA 20 overlay
+        if (ema20 && ema20.length === bars.length) {
+          ctx.beginPath();
+          ctx.moveTo(xAt(0), yAt(ema20[0]));
+          for (let i = 1; i < ema20.length; i++) ctx.lineTo(xAt(i), yAt(ema20[i]));
+          ctx.strokeStyle = cWarn;
+          ctx.lineWidth = 1.4;
+          ctx.globalAlpha = 0.85;
+          ctx.stroke();
+          ctx.globalAlpha = 1;
+        }
+
+        // Crosshair hover marker
+        if (hoverIdx !== null && hoverIdx >= 0 && hoverIdx < bars.length) {
+          const b = bars[hoverIdx];
+          const hx = xAt(hoverIdx), hy = yAt(b[4]);
+          ctx.save();
+          ctx.strokeStyle = cMuted;
+          ctx.setLineDash([3, 3]);
+          ctx.lineWidth = 1;
+          ctx.beginPath(); ctx.moveTo(hx, padT); ctx.lineTo(hx, padT + plotH + volH); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(padL, hy); ctx.lineTo(W - padR, hy); ctx.stroke();
+          ctx.restore();
+
+          ctx.fillStyle = lineCol;
+          ctx.strokeStyle = cCard;
+          ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.arc(hx, hy, 4.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      paint(null);
+      if (opts.onHover) opts.onHover(null, basePrice, lastClose);
+
+      function handlePos(clientX) {
+        const r = canvas.getBoundingClientRect();
+        const rel = (clientX - r.left - padL) / plotW;
+        const idx = Math.max(0, Math.min(bars.length - 1, Math.round(rel * (bars.length - 1))));
+        paint(idx);
+        if (opts.onHover) opts.onHover(bars[idx], basePrice, lastClose);
+      }
+      canvas.onmousemove = e => handlePos(e.clientX);
+      canvas.onmouseleave = () => { paint(null); if (opts.onHover) opts.onHover(null, basePrice, lastClose); };
+      canvas.ontouchmove = e => { if (e.touches && e.touches[0]) handlePos(e.touches[0].clientX); };
+      canvas.ontouchend = () => { paint(null); if (opts.onHover) opts.onHover(null, basePrice, lastClose); };
+    }
+
+    function renderTermPills() {
+      const box = document.getElementById('term-pills');
+      if (!box) return;
+      const featured = ['^NSEI', '^NSEBANK', 'ICICIBANK.NS', 'HDFCBANK.NS', 'LT.NS', 'M&M.NS', 'TITAN.NS', 'BAJFINANCE.NS', 'RELIANCE.NS', 'ETERNAL.NS', 'BEL.NS', 'HAL.NS', 'TRENT.NS', 'NIFTYBEES.NS'];
+      box.innerHTML = featured.map(sym => {
+        const a = findAnyAsset(sym);
+        if (!a) return '';
+        const act = termSymbol === sym;
+        return `<button onclick="selectTerminalSymbol('${sym}')" class="px-2.5 py-1 rounded-full text-xs font-semibold border whitespace-nowrap cursor-pointer transition ${act ? 'bg-[var(--primary)] text-[var(--primary-foreground)] border-transparent' : 'bg-[var(--content)] text-[var(--foreground)] border-[var(--border)] hover:opacity-80'}">${a.name.replace('Nippon ', '')}</button>`;
+      }).join('');
+    }
+
+    function syncTFButtons(selector, activeTF) {
+      document.querySelectorAll(selector).forEach(btn => {
+        const act = btn.dataset.tf === activeTF;
+        btn.style.background = act ? 'var(--primary)' : 'var(--content)';
+        btn.style.color = act ? 'var(--primary-foreground)' : 'var(--foreground)';
+        btn.style.borderColor = act ? 'transparent' : 'var(--border)';
+      });
+    }
+
+    function syncOverlayButtons() {
+      const emaBtn = document.getElementById('ov-ema');
+      const lvBtn = document.getElementById('ov-levels');
+      if (emaBtn) {
+        emaBtn.style.background = termOverlays.ema ? 'rgba(245,158,11,0.16)' : 'var(--content)';
+        emaBtn.style.color = termOverlays.ema ? 'var(--warning)' : 'var(--muted-foreground)';
+      }
+      if (lvBtn) {
+        lvBtn.style.background = termOverlays.levels ? 'rgba(16,185,129,0.15)' : 'var(--content)';
+        lvBtn.style.color = termOverlays.levels ? 'var(--success)' : 'var(--muted-foreground)';
+      }
+    }
+
+    function setTermTF(tf) { termTF = tf; renderTerminal(); }
+    function setTermType(t) {
+      termType = t;
+      document.getElementById('term-type-line').className = t === 'line' ? 'px-2.5 py-1 font-semibold cursor-pointer bg-[var(--primary)] text-[var(--primary-foreground)]' : 'px-2.5 py-1 font-semibold cursor-pointer bg-[var(--content)] text-[var(--foreground)]';
+      document.getElementById('term-type-candle').className = t === 'candle' ? 'px-2.5 py-1 font-semibold cursor-pointer bg-[var(--primary)] text-[var(--primary-foreground)]' : 'px-2.5 py-1 font-semibold cursor-pointer bg-[var(--content)] text-[var(--foreground)]';
+      renderTerminal();
+    }
+    function toggleOverlay(k) { termOverlays[k] = !termOverlays[k]; syncOverlayButtons(); renderTerminal(); }
+
+    function selectTerminalSymbol(sym) {
+      termSymbol = sym;
+      renderExplore();
+      renderTerminal();
+    }
+
+    function updateRiskSizer() {
+      const a = findAnyAsset(termSymbol);
+      const budget = Math.max(1000, Number(document.getElementById('rs-budget').value) || 50000);
+      if (!a || !a.price) return;
+      const qty = Math.max(1, Math.floor(budget / a.price));
+      const maxLoss = Math.max(0, (a.price - a.stop_loss) * qty);
+      const t1Gain = Math.max(0, (a.target1 - a.price) * qty);
+      document.getElementById('rs-qty').textContent = qty.toLocaleString('en-IN');
+      document.getElementById('rs-loss').textContent = '-' + fmtINR(maxLoss, 0);
+      document.getElementById('rs-gain').textContent = '+' + fmtINR(t1Gain, 0);
+    }
+
+    async function renderTerminal() {
+      const a = findAnyAsset(termSymbol) || DATA.indices[0] || DATA.stocks[0];
+      if (!a) return;
+      termSymbol = a.symbol;
+      renderTermPills();
+      syncTFButtons('.tf-btn', termTF);
+      syncOverlayButtons();
+
+      document.getElementById('term-name').textContent = a.name;
+      const bEl = document.getElementById('term-badge');
+      bEl.textContent = a.signal;
+      bEl.setAttribute('style', signalBadgeStyle(a.signal));
+      document.getElementById('term-tf-lbl').textContent = termTF.toUpperCase();
+      document.getElementById('tp-horizon').textContent = a.hold_window || a.horizon;
+      document.getElementById('tp-entry').textContent = `₹${Math.round(a.entry_low).toLocaleString('en-IN')}–${Math.round(a.entry_high).toLocaleString('en-IN')}`;
+      document.getElementById('tp-rr').textContent = `1 : ${a.rr_ratio}`;
+      document.getElementById('tp-targets').textContent = `₹${Math.round(a.target1).toLocaleString('en-IN')} / ₹${Math.round(a.target2).toLocaleString('en-IN')}`;
+      document.getElementById('tp-sl').textContent = `₹${Math.round(a.stop_loss).toLocaleString('en-IN')} (${fmtPct(a.risk_sl_pct)})`;
+      document.getElementById('tp-rsi').textContent = a.rsi14;
+      document.getElementById('tp-sr').textContent = `₹${Math.round(a.support).toLocaleString('en-IN')} / ₹${Math.round(a.resistance).toLocaleString('en-IN')}`;
+      document.getElementById('tp-52w').textContent = `₹${Math.round(a.low_52w).toLocaleString('en-IN')} / ₹${Math.round(a.high_52w).toLocaleString('en-IN')}`;
+      document.getElementById('tp-ema').textContent = `₹${Math.round(a.ema50).toLocaleString('en-IN')} / ₹${Math.round(a.ema200).toLocaleString('en-IN')}`;
+      document.getElementById('tp-etime').textContent = a.entry_time;
+      document.getElementById('tp-xtime').textContent = a.exit_time;
+      document.getElementById('tp-groww').href = a.groww_url || 'https://groww.in/stocks';
+      const detailBtn = document.getElementById('tp-detail-btn');
+      const isStock = DATA.stocks.some(x => x.symbol === a.symbol);
+      detailBtn.style.display = isStock ? 'inline-block' : 'none';
+      updateRiskSizer();
+
+      const loadEl = document.getElementById('term-loading');
+      loadEl.classList.remove('hidden');
+      const bundle = await getChartBundle(a.symbol);
+      loadEl.classList.add('hidden');
+      if (!bundle) return;
+
+      const bars = bundle[termTF] || bundle['6m'] || [];
+      attachAndDrawChart('term-canvas', {
+        bars,
+        tf: termTF,
+        type: termType,
+        prevClose: bundle.prev_close || a.prev_close,
+        ema: termOverlays.ema,
+        levels: termOverlays.levels,
+        asset: a,
+        onHover(bar, base, last) {
+          const cur = bar ? bar[4] : last;
+          const chg = cur - base;
+          const pct = base ? (chg / base) * 100 : 0;
+          document.getElementById('term-price').textContent = Number(cur).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+          const dEl = document.getElementById('term-delta');
+          dEl.textContent = `${chg >= 0 ? '+' : ''}${chg.toFixed(2)} (${fmtPct(pct)})`;
+          dEl.className = `text-xs sm:text-sm font-semibold tabular-nums ${pctCls(chg)}`;
+          const oEl = document.getElementById('term-ohlc');
+          if (bar) {
+            const vTxt = bar[5] ? ` • Vol ${bar[5] >= 1e6 ? (bar[5]/1e6).toFixed(2)+'M' : Math.round(bar[5]/1e3)+'K'}` : '';
+            oEl.textContent = `${fmtBarTime(bar[0], termTF)} IST  •  O ${bar[1].toFixed(1)}  H ${bar[2].toFixed(1)}  L ${bar[3].toFixed(1)}  C ${bar[4].toFixed(1)}${vTxt}`;
+          } else {
+            oEl.textContent = a.market_time_ist ? `Latest Tick: ${a.market_time_ist} • Hover or drag chart for OHLC` : 'Hover or drag chart to inspect exact OHLC & volume';
+          }
+        }
+      });
+    }
+
+    // Modal interactive chart helpers
+    function setModalTF(tf) { modalTF = tf; renderModalChart(); }
+    function setModalType(t) {
+      modalType = t;
+      document.getElementById('m-type-line').className = t === 'line' ? 'px-2 py-0.5 font-semibold cursor-pointer bg-[var(--primary)] text-[var(--primary-foreground)]' : 'px-2 py-0.5 font-semibold cursor-pointer bg-[var(--content)] text-[var(--foreground)]';
+      document.getElementById('m-type-candle').className = t === 'candle' ? 'px-2 py-0.5 font-semibold cursor-pointer bg-[var(--primary)] text-[var(--primary-foreground)]' : 'px-2 py-0.5 font-semibold cursor-pointer bg-[var(--content)] text-[var(--foreground)]';
+      renderModalChart();
+    }
+    async function renderModalChart() {
+      const s = DATA.stocks.find(x => x.symbol === activeSymbol);
+      if (!s) return;
+      syncTFButtons('.mtf-btn', modalTF);
+      const bundle = await getChartBundle(s.symbol);
+      if (!bundle) return;
+      attachAndDrawChart('modal-canvas', {
+        bars: bundle[modalTF] || bundle['6m'] || [],
+        tf: modalTF,
+        type: modalType,
+        prevClose: bundle.prev_close || s.prev_close,
+        ema: true,
+        levels: true,
+        asset: s,
+        onHover(bar) {
+          const el = document.getElementById('m-ohlc');
+          el.textContent = bar ? `${fmtBarTime(bar[0], modalTF)}  •  O ₹${bar[1]}  H ₹${bar[2]}  L ₹${bar[3]}  C ₹${bar[4]}` : 'Hover / drag for exact price & OHLC (T1, Entry & SL bands shown)';
+        }
+      });
+    }
+
+    // Mutual Fund Interactive NAV Modal
+    function openMFModal(code) {
+      const m = DATA.mutual_funds.find(x => x.code === code);
+      if (!m) return;
+      activeMFCode = code;
+      document.getElementById('mfm-name').textContent = m.name;
+      document.getElementById('mfm-sub').textContent = `${m.fund_house} • ${m.category} • Tax: ${m.tax_type.toUpperCase()}`;
+      document.getElementById('mfm-groww').href = m.groww_url || 'https://groww.in/mutual-funds';
+      document.getElementById('mfm-nav').textContent = `₹${m.nav.toFixed(2)}`;
+      document.getElementById('mfm-date').textContent = `NAV Date: ${m.nav_date}`;
+      document.getElementById('mfm-exit').textContent = `Exit: ${m.exit_load}`;
+      document.getElementById('mfm-why').textContent = m.why;
+      document.getElementById('mfm-horizon').textContent = m.ideal_horizon;
+      document.getElementById('mfm-risk').textContent = m.risk;
+      const el = document.getElementById('mf-modal');
+      el.classList.remove('hidden'); el.classList.add('flex');
+      requestAnimationFrame(() => renderMFChart());
+    }
+    function closeMFModal() {
+      const el = document.getElementById('mf-modal');
+      el.classList.add('hidden'); el.classList.remove('flex');
+    }
+    function setMFMtf(tf) {
+      mfmTF = tf;
+      document.getElementById('mfm-tf-1y').className = tf === '1y' ? 'px-2.5 py-1 rounded border border-[var(--border)] font-bold cursor-pointer bg-[var(--primary)] text-[var(--primary-foreground)]' : 'px-2.5 py-1 rounded border border-[var(--border)] font-bold cursor-pointer bg-[var(--content)] text-[var(--foreground)]';
+      document.getElementById('mfm-tf-3y').className = tf === '3y' ? 'px-2.5 py-1 rounded border border-[var(--border)] font-bold cursor-pointer bg-[var(--primary)] text-[var(--primary-foreground)]' : 'px-2.5 py-1 rounded border border-[var(--border)] font-bold cursor-pointer bg-[var(--content)] text-[var(--foreground)]';
+      renderMFChart();
+    }
+    function renderMFChart() {
+      const m = DATA.mutual_funds.find(x => x.code === activeMFCode);
+      if (!m) return;
+      const pts = mfmTF === '3y' ? (m.hist_3y || m.hist_1y || []) : (m.hist_1y || []);
+      const ret = mfmTF === '3y' ? m.ret_3y : m.ret_1y;
+      const rEl = document.getElementById('mfm-ret');
+      rEl.textContent = ret !== null ? `${ret >= 0 ? '+' : ''}${ret.toFixed(2)}% (${mfmTF.toUpperCase()})` : '—';
+      rEl.className = `text-sm font-semibold tabular-nums ${pctCls(ret)}`;
+      const bars = pts.map(([t, nav]) => [t, nav, nav, nav, nav, 0]);
+      attachAndDrawChart('mf-canvas', {
+        bars, tf: mfmTF === '3y' ? '2y' : '1y', type: 'line', ema: false, levels: false,
+        onHover(bar) {
+          document.getElementById('mfm-hover').textContent = bar ? `${fmtBarTime(bar[0], mfmTF === '3y' ? '2y' : '1y')}  •  NAV ₹${bar[4].toFixed(2)}` : 'Hover / drag across curve to inspect AMFI NAV history';
+        }
+      });
+    }
+
+    // Live theme & resize redraws
+    window.addEventListener('themechange', () => { renderTerminal(); renderModalChart(); renderMFChart(); });
+    let resizeTimer;
+    window.addEventListener('resize', () => {
+      clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(() => { renderTerminal(); }, 150);
+    });
+
     // INIT
     updateLiveMarketClock();
     setInterval(updateLiveMarketClock, 30000);
@@ -1494,6 +2157,7 @@
     savePortfolio();
     saveRealHoldings();
     renderExplore();
+    renderTerminal();
     renderSignals();
     renderMFs();
     renderBonds();

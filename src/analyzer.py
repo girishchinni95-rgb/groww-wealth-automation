@@ -384,11 +384,18 @@ def analyze_mutual_fund(cfg: dict[str, Any], payload: dict[str, Any]) -> dict[st
     r_3y = annualized_return(365 * 3)
     r_5y = annualized_return(365 * 5)
 
-    # Sparkline (sampled ~36 points over past 1 year)
+    # Sparkline (sampled ~36 points over past 1 year) + full dated chart series
     one_yr = [p for p in parsed if (latest_dt - p[0]).days <= 370]
     one_yr.reverse()
     step = max(1, len(one_yr) // 36)
     spark = [round(p[1], 4) for p in one_yr[::step]]
+    step_1y = max(1, len(one_yr) // 60)
+    hist_1y = [[int(p[0].timestamp()), round(p[1], 3)] for p in one_yr[::step_1y]]
+
+    three_yr = [p for p in parsed if (latest_dt - p[0]).days <= 1100]
+    three_yr.reverse()
+    step_3y = max(1, len(three_yr) // 72)
+    hist_3y = [[int(p[0].timestamp()), round(p[1], 3)] for p in three_yr[::step_3y]]
 
     return {
         "code": cfg["code"],
@@ -417,6 +424,9 @@ def analyze_mutual_fund(cfg: dict[str, Any], payload: dict[str, Any]) -> dict[st
         "ret_3y": r_3y,
         "ret_5y": r_5y,
         "spark": spark,
+        "hist_1y": hist_1y,
+        "hist_3y": hist_3y,
+        "groww_url": f"https://groww.in/mutual-funds/search?q={cfg.get('label', '').replace(' (Direct)', '').replace(' ', '%20')}",
     }
 
 

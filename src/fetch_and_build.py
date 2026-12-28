@@ -118,15 +118,72 @@ def extract_ohlcv_and_meta(payload: dict[str, Any]) -> tuple[list[int], list[flo
         return None
 
 
+CHARTS_DIR = DOCS_DIR / "charts"
+
+
+def safe_chart_key(symbol: str) -> str:
+    return "".join(c if c.isalnum() or c in "-_" else "_" for c in symbol)
+
+
+def _clean_candles(ohlcv: tuple[list[int], list[float], list[float], list[float], list[float], list[float]]) -> list[list[float]]:
+    ts, os_, hs, ls, cs, vs = ohlcv
+    out = []
+    for t, o, h, l, c, v in zip(ts, os_, hs, ls, cs, vs):
+        if c is None or h is None or l is None or o is None:
+            continue
+        out.append([int(t), round(float(o), 2), round(float(h), 2), round(float(l), 2), round(float(c), 2), int(v or 0)])
+    return out
+
+
+def _save_chart_bundle(symbol: str, daily_candles: list[list[float]], prev_close: float, is_index: bool = False) -> str:
+    CHARTS_DIR.mkdir(parents=True, exist_ok=True)
+    key = safe_chart_key(symbol)
+
+    # Fetch 5d/15m intraday candles (gives real 1D & 1W!)
+    intra_raw = fetch_yahoo_chart(symbol, range_="5d", interval="15m")
+    intra_ext = extract_ohlcv_and_meta(intra_raw) if intra_raw else None
+    w1 = _clean_candles(intra_ext[:-1]) if intra_ext else []
+
+    # High-res 5m intraday for main benchmark indices
+    d1: list[list[float]] = []
+    if is_index:
+        m5_raw = fetch_yahoo_chart(symbol, range_="1d", interval="5m")
+        m5_ext = extract_ohlcv_and_meta(m5_raw) if m5_raw else None
+        if m5_ext:
+            d1 = _clean_candles(m5_ext[:-1])
+    if not d1 and w1:
+        # Take latest trading date bars from 5d/15m
+        last_day = datetime.fromtimestamp(w1[-1][0], tz=IST).date()
+        d1 = [b for b in w1 if datetime.fromtimestamp(b[0], tz=IST).date() == last_day]
+
+    bundle = {
+        "symbol": symbol,
+        "prev_close": round(prev_close, 2),
+        "1d": d1 if d1 else daily_candles[-2:],
+        "1w": w1 if w1 else daily_candles[-6:],
+        "1m": daily_candles[-22:],
+        "6m": daily_candles[-126:],
+        "1y": daily_candles[-252:],
+        "2y": daily_candles[-504:],
+    }
+    (CHARTS_DIR / f"{key}.json").write_text(
+        json.dumps(bundle, separators=(",", ":")), encoding="utf-8"
+    )
+    return key
+
+
 def _fetch_index(cfg: dict[str, Any]) -> dict[str, Any] | None:
-    raw = fetch_yahoo_chart(cfg["symbol"], range_="1y", interval="1d")
+    raw = fetch_yahoo_chart(cfg["symbol"], range_="2y", interval="1d")
     extracted = extract_ohlcv_and_meta(raw) if raw else None
     if not extracted:
         return None
     *ohlcv, meta = extracted
     analyzed = analyze_stock_series(cfg["symbol"], cfg, *ohlcv, live_meta=meta)
     if analyzed:
-        print(f"  [idx] {cfg['name']}: {analyzed['price']} ({analyzed['day_chg_pct']:+.2f}%) RSI={analyzed['rsi14']}", flush=True)
+        daily = _clean_candles(tuple(ohlcv))
+        time.sleep(0.18)
+        analyzed["chart_key"] = _save_chart_bundle(cfg["symbol"], daily, analyzed["prev_close"], is_index=True)
+        print(f"  [idx] {cfg['name']}: {analyzed['price']} ({analyzed['day_chg_pct']:+.2f}%) RSI={analyzed['rsi14']} [chart={analyzed['chart_key']}]", flush=True)
     return analyzed
 
 
@@ -138,6 +195,9 @@ def _fetch_stock(cfg: dict[str, Any]) -> dict[str, Any] | None:
     *ohlcv, meta = extracted
     analyzed = analyze_stock_series(cfg["symbol"], cfg, *ohlcv, live_meta=meta)
     if analyzed:
+        daily = _clean_candles(tuple(ohlcv))
+        time.sleep(0.18)
+        analyzed["chart_key"] = _save_chart_bundle(cfg["symbol"], daily, analyzed["prev_close"], is_index=False)
         print(f"  [eq]  {cfg['symbol']:15s} ₹{analyzed['price']:>9.2f}  {analyzed['signal']:18s} RSI={analyzed['rsi14']} VOL={analyzed['volume']}", flush=True)
     return analyzed
 
@@ -373,13 +433,33 @@ GROWW_THEME_CSS = """<style id="standalone-theme">
 </style>"""
 
 
+EMBEDDED_CHART_KEYS = ["_NSEI", "_NSEBANK", "_INDIAVIX", "ICICIBANK_NS", "HDFCBANK_NS"]
+
+
+def load_embedded_charts(keys: list[str] | None = None) -> dict[str, Any]:
+    out: dict[str, Any] = {}
+    for k in (keys or EMBEDDED_CHART_KEYS):
+        p = CHARTS_DIR / f"{k}.json"
+        if p.exists():
+            try:
+                out[k] = json.loads(p.read_text(encoding="utf-8"))
+            except Exception:
+                pass
+    return out
+
+
 def inject_html(data: dict[str, Any], out_path: Path) -> None:
     if not TEMPLATE_PATH.exists():
         print(f"[warn] Template not found at {TEMPLATE_PATH}; skipping HTML build.")
         return
     tpl = TEMPLATE_PATH.read_text(encoding="utf-8")
     payload = json.dumps(data, ensure_ascii=False, separators=(",", ":"))
-    rendered = tpl.replace("</head>", GROWW_THEME_CSS + "\n</head>", 1).replace("__MARKET_DATA_JSON__", payload)
+    emb = json.dumps(load_embedded_charts(), ensure_ascii=False, separators=(",", ":"))
+    rendered = (
+        tpl.replace("</head>", GROWW_THEME_CSS + "\n</head>", 1)
+        .replace("__MARKET_DATA_JSON__", payload)
+        .replace("__EMBEDDED_CHARTS_JSON__", emb)
+    )
     out_path.parent.mkdir(parents=True, exist_ok=True)
     out_path.write_text(rendered, encoding="utf-8")
     print(f"[ok] Built dashboard -> {out_path} ({len(rendered):,} bytes)")

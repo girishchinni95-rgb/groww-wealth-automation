@@ -49,7 +49,7 @@ jobs:
         run: |
           git config user.name "groww-wealth-bot"
           git config user.email "bot@users.noreply.github.com"
-          git add data/market_data.json data/last_alert_state.json docs/market_data.json reports/latest_report.md docs/index.html
+          git add data/market_data.json data/last_alert_state.json docs/market_data.json docs/charts reports/latest_report.md docs/index.html
           if git diff --cached --quiet; then
             echo "No changes to commit."
           else
