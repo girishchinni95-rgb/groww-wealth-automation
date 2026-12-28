@@ -7,7 +7,7 @@ Short/Medium/Long-term Entry/Exit Zones, MF CAGR, and Pre-Tax vs Post-Tax return
 from __future__ import annotations
 
 import math
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from typing import Any
 
 
@@ -72,6 +72,7 @@ def analyze_stock_series(
     lows: list[float],
     closes: list[float],
     volumes: list[float],
+    live_meta: dict[str, Any] | None = None,
 ) -> dict[str, Any] | None:
     # Filter clean points
     clean = [
@@ -88,10 +89,18 @@ def analyze_stock_series(
     cs = [float(x[4]) for x in clean]
     vs = [float(x[5] or 0) for x in clean]
 
-    last = cs[-1]
-    prev = cs[-2] if len(cs) >= 2 else last
+    live_meta = live_meta or {}
+    last = float(live_meta.get("regularMarketPrice") or cs[-1])
+    # NOTE: Yahoo's chartPreviousClose is the start of the entire chart range (2y ago), NOT yesterday!
+    prev = float(live_meta.get("previousClose") or (cs[-2] if len(cs) >= 2 else last))
+    if prev == last and len(cs) >= 2:
+        prev = cs[-2]
     day_chg = last - prev
     day_chg_pct = (day_chg / prev * 100.0) if prev else 0.0
+    day_high = float(live_meta.get("regularMarketDayHigh") or hs[-1])
+    day_low = float(live_meta.get("regularMarketDayLow") or ls[-1])
+    day_vol = int(live_meta.get("regularMarketVolume") or vs[-1] or 0)
+    mkt_epoch = int(live_meta.get("regularMarketTime") or ts[-1])
 
     def pct_ago(bars: int) -> float | None:
         if len(cs) > bars and cs[-bars - 1] > 0:
@@ -253,7 +262,15 @@ def analyze_stock_series(
 
     # Sparkline (last 60 closes)
     spark = [round(x, 2) for x in cs[-60:]]
-    last_date = datetime.fromtimestamp(ts[-1]).strftime("%Y-%m-%d")
+    ist_tz = timezone(timedelta(hours=5, minutes=30))
+    last_date = datetime.fromtimestamp(mkt_epoch, tz=ist_tz).strftime("%Y-%m-%d")
+    market_time_ist = datetime.fromtimestamp(mkt_epoch, tz=ist_tz).strftime("%d %b, %I:%M %p IST")
+    clean_sym = symbol.replace(".NS", "").replace(".BO", "").replace("^", "")
+    groww_url = (
+        f"https://groww.in/stocks/{clean_sym.lower()}"
+        if meta_cfg.get("asset_type") == "Stock"
+        else f"https://groww.in/search?q={meta_cfg['name'].replace(' ', '%20')}"
+    )
 
     return {
         "symbol": symbol,
@@ -264,6 +281,12 @@ def analyze_stock_series(
         "risk_level": meta_cfg.get("risk", "Moderate"),
         "why_buy": meta_cfg.get("why", ""),
         "price": round(last, 2),
+        "prev_close": round(prev, 2),
+        "day_high": round(day_high, 2),
+        "day_low": round(day_low, 2),
+        "volume": day_vol,
+        "market_time_ist": market_time_ist,
+        "groww_url": groww_url,
         "day_chg": round(day_chg, 2),
         "day_chg_pct": round(day_chg_pct, 2),
         "ret_1m": pct_ago(21),

@@ -35,13 +35,14 @@ from config import (
     TAX_RULES_2026,
     FUTURE_ROADMAP,
 )
-from notify import send_telegram_alert
+from notify import send_telegram_alert, send_whatsapp_alert
 
 ROOT = Path(__file__).resolve().parent.parent
 DATA_DIR = ROOT / "data"
 REPORTS_DIR = ROOT / "reports"
 DOCS_DIR = ROOT / "docs"
 TEMPLATE_PATH = ROOT / "src" / "dashboard_template.html"
+LIVE_DASHBOARD_URL = "https://girishchinni95-rgb.github.io/groww-wealth-automation/"
 
 IST = timezone(timedelta(hours=5, minutes=30))
 HEADERS = {
@@ -53,6 +54,18 @@ HEADERS = {
     "Accept-Language": "en-US,en;q=0.9",
 }
 _YAHOO_IDX = 0
+
+
+def nse_market_status(now_ist: datetime) -> dict[str, Any]:
+    wd = now_ist.weekday()  # 0=Mon .. 6=Sun
+    mins = now_ist.hour * 60 + now_ist.minute
+    if wd >= 5:
+        return {"state": "CLOSED", "label": "NSE CLOSED (Weekend)", "is_open": False}
+    if 9 * 60 <= mins < 9 * 60 + 15:
+        return {"state": "PRE_OPEN", "label": "NSE PRE-OPEN", "is_open": False}
+    if 9 * 60 + 15 <= mins <= 15 * 60 + 30:
+        return {"state": "LIVE", "label": "NSE LIVE MARKET", "is_open": True}
+    return {"state": "CLOSED", "label": "NSE CLOSED", "is_open": False}
 
 
 def http_get_json(url: str, timeout: int = 16, retries: int = 2) -> dict[str, Any] | None:
@@ -86,11 +99,12 @@ def fetch_yahoo_chart(symbol: str, range_: str = "2y", interval: str = "1d") -> 
     return http_get_json(url, timeout=14, retries=2)
 
 
-def extract_ohlcv(payload: dict[str, Any]) -> tuple[list[int], list[float], list[float], list[float], list[float], list[float]] | None:
+def extract_ohlcv_and_meta(payload: dict[str, Any]) -> tuple[list[int], list[float], list[float], list[float], list[float], list[float], dict[str, Any]] | None:
     try:
         res = payload["chart"]["result"][0]
         ts = res.get("timestamp") or []
         q = res["indicators"]["quote"][0]
+        meta = res.get("meta") or {}
         return (
             ts,
             q.get("open") or [],
@@ -98,6 +112,7 @@ def extract_ohlcv(payload: dict[str, Any]) -> tuple[list[int], list[float], list
             q.get("low") or [],
             q.get("close") or [],
             q.get("volume") or [],
+            meta,
         )
     except Exception:
         return None
@@ -105,10 +120,11 @@ def extract_ohlcv(payload: dict[str, Any]) -> tuple[list[int], list[float], list
 
 def _fetch_index(cfg: dict[str, Any]) -> dict[str, Any] | None:
     raw = fetch_yahoo_chart(cfg["symbol"], range_="1y", interval="1d")
-    ohlcv = extract_ohlcv(raw) if raw else None
-    if not ohlcv:
+    extracted = extract_ohlcv_and_meta(raw) if raw else None
+    if not extracted:
         return None
-    analyzed = analyze_stock_series(cfg["symbol"], cfg, *ohlcv)
+    *ohlcv, meta = extracted
+    analyzed = analyze_stock_series(cfg["symbol"], cfg, *ohlcv, live_meta=meta)
     if analyzed:
         print(f"  [idx] {cfg['name']}: {analyzed['price']} ({analyzed['day_chg_pct']:+.2f}%) RSI={analyzed['rsi14']}", flush=True)
     return analyzed
@@ -116,12 +132,13 @@ def _fetch_index(cfg: dict[str, Any]) -> dict[str, Any] | None:
 
 def _fetch_stock(cfg: dict[str, Any]) -> dict[str, Any] | None:
     raw = fetch_yahoo_chart(cfg["symbol"], range_="2y", interval="1d")
-    ohlcv = extract_ohlcv(raw) if raw else None
-    if not ohlcv:
+    extracted = extract_ohlcv_and_meta(raw) if raw else None
+    if not extracted:
         return None
-    analyzed = analyze_stock_series(cfg["symbol"], cfg, *ohlcv)
+    *ohlcv, meta = extracted
+    analyzed = analyze_stock_series(cfg["symbol"], cfg, *ohlcv, live_meta=meta)
     if analyzed:
-        print(f"  [eq]  {cfg['symbol']:15s} ₹{analyzed['price']:>9.2f}  {analyzed['signal']:18s} RSI={analyzed['rsi14']}", flush=True)
+        print(f"  [eq]  {cfg['symbol']:15s} ₹{analyzed['price']:>9.2f}  {analyzed['signal']:18s} RSI={analyzed['rsi14']} VOL={analyzed['volume']}", flush=True)
     return analyzed
 
 
@@ -213,12 +230,22 @@ def build_market_data() -> dict[str, Any]:
 
     stocks_sorted = sorted(stocks_out, key=sort_key, reverse=True)
 
+    mkt_status = nse_market_status(now_ist)
+    vix = next((i for i in indices_out if i["symbol"] == "^INDIAVIX"), None)
+
     return {
         "generated_at_ist": now_ist.strftime("%d %b %Y, %I:%M %p IST"),
         "generated_iso": now_ist.isoformat(),
+        "market_status": mkt_status,
         "market_mood": mood,
+        "india_vix": vix["price"] if vix else None,
         "rbi_repo_rate": 6.00,
         "rbi_repo_note": "Raised +50 bps from 5.50% to 6.00% on 4 Dec 2026",
+        "data_sources": {
+            "equities": "Live NSE via Yahoo Finance (intraday ticks during 9:15 AM–3:30 PM IST)",
+            "mutual_funds": "Official AMFI Direct-Growth NAVs via MFAPI",
+            "bonds": "Curated Benchmark Rates (Dec 2026; verify live YTM on RBI Retail Direct / GoldenPi / Groww)",
+        },
         "counts": {
             "indices": len(indices_out),
             "stocks_etfs": len(stocks_sorted),
@@ -358,26 +385,77 @@ def inject_html(data: dict[str, Any], out_path: Path) -> None:
     print(f"[ok] Built dashboard -> {out_path} ({len(rendered):,} bytes)")
 
 
-def build_telegram_digest(data: dict[str, Any]) -> str:
+def _detect_signal_flips(data: dict[str, Any], state_path: Path) -> tuple[list[dict[str, Any]], dict[str, str]]:
+    prev_signals: dict[str, str] = {}
+    if state_path.exists():
+        try:
+            prev_signals = json.loads(state_path.read_text(encoding="utf-8")).get("signals", {})
+        except Exception:
+            prev_signals = {}
+    cur_signals = {s["symbol"]: s["signal"] for s in data["stocks"]}
+    flips = []
+    if prev_signals:
+        for s in data["stocks"]:
+            old = prev_signals.get(s["symbol"])
+            new = s["signal"]
+            if old and old != new and ("STRONG BUY" in new or "EXIT" in new or "BOOK" in new or "WAIT / OVERSOLD" in new):
+                flips.append({"symbol": s["symbol"], "name": s["name"], "old": old, "new": new, "price": s["price"], "entry_low": s["entry_low"], "entry_high": s["entry_high"], "target1": s["target1"], "stop_loss": s["stop_loss"]})
+    return flips, cur_signals
+
+
+def _is_scheduled_brief_slot(now_ist: datetime) -> str | None:
+    mins = now_ist.hour * 60 + now_ist.minute
+    if 8 * 60 + 25 <= mins <= 9 * 60 + 10:
+        return "PRE-MARKET"
+    if 12 * 60 <= mins <= 12 * 60 + 40:
+        return "LIVE MID-DAY"
+    if 15 * 60 + 35 <= mins <= 16 * 60 + 30:
+        return "POST-MARKET CLOSE"
+    return None
+
+
+def build_whatsapp_digest(data: dict[str, Any], flips: list[dict[str, Any]], slot_label: str) -> str:
     nifty = next((i for i in data["indices"] if i["symbol"] == "^NSEI"), None)
-    n_line = f"NIFTY 50: <b>{nifty['price']:,.2f}</b> ({nifty['day_chg_pct']:+.2f}% | RSI {nifty['rsi14']})" if nifty else ""
-    top_buys = [s for s in data["stocks"] if "BUY" in s["signal"]][:5]
+    bnk = next((i for i in data["indices"] if i["symbol"] == "^NSEBANK"), None)
+    vix = data.get("india_vix")
     lines = [
-        f"<b>Daily Groww-Style Market Brief</b>",
-        f"{data['generated_at_ist']}",
-        n_line,
-        f"Mood: <b>{data['market_mood']}</b>",
-        "",
-        "<b>Top Buy/Accumulate Signals:</b>",
+        f"📈 *LIVE NSE ALERT — {slot_label}*",
+        f"🕒 {data['generated_at_ist']} | {data['market_status']['label']}",
     ]
-    for s in top_buys:
-        lines.append(
-            f"• <b>{s['name']}</b> [{s['horizon'].upper()}] ₹{s['price']:,.1f} | "
-            f"Entry ₹{s['entry_low']:,.0f}–{s['entry_high']:,.0f} | T1 ₹{s['target1']:,.0f} | SL ₹{s['stop_loss']:,.0f}"
-        )
+    if nifty:
+        lines.append(f"• *NIFTY 50:* {nifty['price']:,.2f} ({nifty['day_chg_pct']:+.2f}%) RSI {nifty['rsi14']}")
+    if bnk:
+        lines.append(f"• *BANK NIFTY:* {bnk['price']:,.2f} ({bnk['day_chg_pct']:+.2f}%)")
+    if vix is not None:
+        lines.append(f"• *INDIA VIX:* {vix:.2f} | Mood: {data['market_mood']}")
+
+    if flips:
+        lines.append("")
+        lines.append("🚨 *LIVE SIGNAL FLIPS:*")
+        for f in flips[:6]:
+            lines.append(
+                f"• *{f['name']}* ₹{f['price']:,.1f}: {f['old']} → *{f['new']}*\n"
+                f"  Entry ₹{f['entry_low']:,.0f}–{f['entry_high']:,.0f} | T1 ₹{f['target1']:,.0f} | SL ₹{f['stop_loss']:,.0f}"
+            )
+    else:
+        top_buys = [s for s in data["stocks"] if "STRONG BUY" in s["signal"]][:5]
+        lines.append("")
+        lines.append("✅ *TOP LIVE BUY SETUPS:*")
+        for s in top_buys:
+            lines.append(
+                f"• *{s['name']}* [{s['horizon'].upper()}] ₹{s['price']:,.1f} ({s['day_chg_pct']:+.2f}%)\n"
+                f"  Entry ₹{s['entry_low']:,.0f}–{s['entry_high']:,.0f} | T1 ₹{s['target1']:,.0f} | SL ₹{s['stop_loss']:,.0f}"
+            )
+
     lines.append("")
-    lines.append("⏰ Entry: 9:30–10:15 AM or 2:45–3:20 PM IST | Exit: GTT SL/T1")
+    lines.append("⏰ Best Entry: 9:30–10:15 AM or 2:45–3:25 PM IST")
+    lines.append(f"🔗 Live App: {LIVE_DASHBOARD_URL}")
     return "\n".join(lines)
+
+
+def build_telegram_digest(data: dict[str, Any], flips: list[dict[str, Any]]) -> str:
+    txt = build_whatsapp_digest(data, flips, data["market_status"]["label"])
+    return txt.replace("*", "")
 
 
 def main() -> int:
@@ -385,25 +463,49 @@ def main() -> int:
     REPORTS_DIR.mkdir(parents=True, exist_ok=True)
     DOCS_DIR.mkdir(parents=True, exist_ok=True)
 
+    now_ist = datetime.now(IST)
     data = build_market_data()
 
     json_path = DATA_DIR / "market_data.json"
-    json_path.write_text(json.dumps(data, indent=2, ensure_ascii=False), encoding="utf-8")
-    print(f"[ok] Saved JSON -> {json_path}")
+    json_text = json.dumps(data, indent=2, ensure_ascii=False)
+    json_path.write_text(json_text, encoding="utf-8")
+    # Also publish docs/market_data.json so the live web dashboard can auto-poll every 60s!
+    (DOCS_DIR / "market_data.json").write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    print(f"[ok] Saved JSON -> {json_path} & docs/market_data.json", flush=True)
 
     report_md = render_markdown_report(data)
     report_path = REPORTS_DIR / "latest_report.md"
     report_path.write_text(report_md, encoding="utf-8")
-    print(f"[ok] Saved Report -> {report_path}")
+    print(f"[ok] Saved Report -> {report_path}", flush=True)
 
     inject_html(data, DOCS_DIR / "index.html")
 
-    if os.environ.get("SEND_TELEGRAM", "false").lower() == "true":
-        send_telegram_alert(build_telegram_digest(data))
+    # Smart dedupe alerts: send WhatsApp/Telegram on briefing windows, real signal flips, or FORCE_ALERT=true
+    state_path = DATA_DIR / "last_alert_state.json"
+    flips, cur_signals = _detect_signal_flips(data, state_path)
+    force = os.environ.get("FORCE_ALERT", "false").lower() == "true"
+    slot = _is_scheduled_brief_slot(now_ist)
+    should_alert = force or bool(flips) or (slot is not None)
+    slot_label = slot or ("LIVE FLIP ALERT" if flips else "MANUAL TEST")
+
+    print(f"[alerts] force={force} slot={slot} flips={len(flips)} should_alert={should_alert}", flush=True)
+
+    if should_alert and os.environ.get("SEND_WHATSAPP", "true").lower() == "true":
+        wa_msg = build_whatsapp_digest(data, flips, slot_label)
+        send_whatsapp_alert(wa_msg)
+
+    if should_alert and os.environ.get("SEND_TELEGRAM", "false").lower() == "true":
+        send_telegram_alert(build_telegram_digest(data, flips))
+
+    state_path.write_text(
+        json.dumps({"updated_ist": data["generated_at_ist"], "signals": cur_signals}, indent=2),
+        encoding="utf-8",
+    )
 
     print(
-        f"[done] Indices={data['counts']['indices']} Stocks/ETFs={data['counts']['stocks_etfs']} "
-        f"MFs={data['counts']['mutual_funds']} Bonds={data['counts']['bonds']}"
+        f"[done] Status={data['market_status']['label']} Indices={data['counts']['indices']} "
+        f"Stocks/ETFs={data['counts']['stocks_etfs']} MFs={data['counts']['mutual_funds']} Bonds={data['counts']['bonds']}",
+        flush=True,
     )
     return 0
 

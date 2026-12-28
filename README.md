@@ -1,32 +1,43 @@
-# Groww-Style Automated Wealth, Mutual Fund & Bond Planner (India)
+# WealthPilot — Live NSE, Mutual Fund, Bond & WhatsApp Automation
 
-A **100% free, zero-server** daily market automation powered by **GitHub Actions + GitHub Pages + pure Python 3.12**.
+A **100% free, zero-server** live Indian market automation running on **GitHub Actions + GitHub Pages + pure Python 3.12**.
 
-> **Disclaimer:** Educational analytics, paper trading, and automated signal generation only — **NOT SEBI-registered investment advice**. It does **not** automatically place real-money orders on Groww.
+- **Live Web App:** https://girishchinni95-rgb.github.io/groww-wealth-automation/
+- **Disclaimer:** Educational analytics & real-holding tracker only — **NOT SEBI-registered advice**. Real trades open directly on Groww (`Open on Groww ↗`).
 
-## What It Automates (Mon–Fri, IST)
-- **08:45 AM IST** — Pre-Market Briefing: NSE Indices, fresh BUY/HOLD/EXIT signals, exact **Entry Zone, Target 1/2, Stop-Loss, Risk:Reward**, and best IST entry/exit windows.
-- **04:00 PM IST** — Post-Market Recap: Updated closes, **AMFI Direct-Growth Mutual Fund NAVs** (1M, 3M, 6M, 1Y, 3Y, 5Y CAGR), and **Bond & Fixed-Income yields**.
-- **Optional Free Telegram Alerts**: Add `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID` in **Settings → Secrets → Actions** to receive instant mobile briefings twice daily.
+## Live Automation Schedule (Mon–Fri, IST)
+- **08:45 AM IST** — Pre-Market Briefing + **WhatsApp Alert**
+- **09:15 AM – 03:15 PM IST (every 30 min)** — Live NSE ticks, India VIX, intraday volumes, day high/low + **instant WhatsApp Signal-Flip Alerts** (smart deduplicated via `data/last_alert_state.json`)
+- **12:15 PM IST** — Mid-Day Live **WhatsApp Alert**
+- **04:00 PM IST** — Post-Market Close + Fresh AMFI Mutual Fund NAVs + **WhatsApp Alert**
+- **Dashboard Auto-Sync:** The live web app polls `docs/market_data.json` every **60 seconds** automatically!
 
-## Live Data Sources (100% Free, No API Key Needed)
-1. **Yahoo Finance (`query1.finance.yahoo.com`)** — NSE Indices (`^NSEI`, `^BSESN`, `^NSEBANK`), Short/Medium/Long-term stocks, and ETFs (`NIFTYBEES.NS`, `GOLDBEES.NS`, `LIQUIDBEES.NS`, etc.)
-2. **MFAPI (`api.mfapi.in`)** — Live official AMFI Direct-Growth Mutual Fund NAVs & multi-year history.
-3. **Curated Bonds & FY 2026-27 Tax Engine** — T-Bills, G-Secs, SDLs, RBI FRSB 2020 (8.05%), AAA Corporate Bonds, High-Yield NBFC Bonds, Secondary-Market Tax-Free PSU Bonds (Section 10(15)), 54EC / Section 85 CGTE Capital Gain Bonds, and Bank FDs with pre-tax vs post-tax comparisons across slabs (0%, 5%, 10%, 15%, 20%, 30% + 4% cess).
+## Enable Free WhatsApp Alerts (Choose Either)
+Go to **Repo Settings → Secrets and variables → Actions → New repository secret**:
 
-## Interactive Groww-Style Dashboard (`docs/index.html`)
-1. **Explore**: Benchmark indices, market mood, top short/medium/long picks.
-2. **Entry & Exit Signals**: Live RSI-14, EMA-20/50/200, Support/Resistance, exact Entry/Target/SL, IST timing windows.
-3. **Mutual Funds (Tax ON/OFF)**: Toggle your tax slab and horizon (`1M` to `5Y+`) to see exact **pre-tax vs post-tax** net returns.
-4. **Bonds & Fixed Income**: Taxable vs Tax-Free bonds + **Tax-Equivalent Yield** calculator.
-5. **Wealth Planner & Calculators**: SIP, Step-Up SIP, Lump-Sum, Goal Planner, and 1M–5Y Tax-Smart Allocation Playbook.
-6. **Watchlist & Paper Trading**: Groww-style virtual Buy/Sell order ticket + live P&L tracker saved in `localStorage`.
+### Option A — CallMeBot (100% Free, 60-Second Setup)
+1. Save CallMeBot's official WhatsApp number from `callmebot.com/blog/free-api-whatsapp-messages`.
+2. Send: `I allow callmebot to send me messages`
+3. Add these 2 GitHub Secrets:
+   - `WHATSAPP_PHONE` (e.g. `+91XXXXXXXXXX`)
+   - `CALLMEBOT_API_KEY` (key sent on WhatsApp)
 
-## Run Locally
-```bash
-python3 src/fetch_and_build.py
-```
-Outputs:
-- `data/market_data.json`
-- `reports/latest_report.md`
-- `docs/index.html` (enable **GitHub Pages → Deploy from branch `main` / `/docs`** for a live mobile-friendly web app!)
+### Option B — Official Meta WhatsApp Cloud API (Free 1,000 msgs/mo)
+Add these 3 GitHub Secrets:
+- `WA_ACCESS_TOKEN`
+- `WA_PHONE_NUMBER_ID`
+- `WA_RECIPIENT_PHONE` (digits with country code, e.g. `91XXXXXXXXXX`)
+
+### Optional Telegram Fallback
+- `TELEGRAM_BOT_TOKEN` & `TELEGRAM_CHAT_ID`
+
+## Test WhatsApp Instantly
+Go to **Actions → Live NSE, MF & WhatsApp Wealth Automation → Run workflow** (`send_whatsapp=true`, `force_alert=true`).
+
+## Key Features
+- **Live Market**: `NIFTY 50`, `SENSEX`, `BANK NIFTY`, `NIFTY IT`, `INDIA VIX` + top Buy setups.
+- **Entry & Exit Signals**: 26 live NSE stocks & ETFs with Day Low/High range, Volume, RSI-14, EMA-20/50/200, Entry Zone, Target 1/2, Stop-Loss, R:R, and direct **Groww ↗** links.
+- **Mutual Funds (Tax ON/OFF)**: 20 live AMFI Direct-Growth schemes across 1M–5Y+ with FY 2026-27 slab tax math.
+- **Bonds & FD**: Taxable vs Tax-Free PSU bonds, T-Bills, G-Secs, SDLs, RBI FRSB (8.05%), AAA Corporate Bonds, NBFC Bonds, and Tax-Equivalent Yield chart.
+- **1M–5Y Plan & SIP Step-Up Calculator**: Complete horizon roadmap & interactive SVG growth curve.
+- **My Portfolio**: Track your **Real Groww Holdings** (live P&L, holding days, STCG/LTCG tax estimate, ₹1.25L Tax-Harvest meter, SL/T1 breach alerts) — plus optional Practice Mode toggle.

@@ -9,6 +9,7 @@ INDICES = [
     {"symbol": "^BSESN", "name": "SENSEX", "asset_type": "Index", "horizon": "long", "sector": "30 Blue-Chips"},
     {"symbol": "^NSEBANK", "name": "BANK NIFTY", "asset_type": "Index", "horizon": "medium", "sector": "Banking & Finance"},
     {"symbol": "^CNXIT", "name": "NIFTY IT", "asset_type": "Index", "horizon": "medium", "sector": "IT Services"},
+    {"symbol": "^INDIAVIX", "name": "INDIA VIX", "asset_type": "Volatility", "horizon": "short", "sector": "Market Fear Gauge"},
 ]
 
 STOCKS_AND_ETFS = [
@@ -20,6 +21,8 @@ STOCKS_AND_ETFS = [
     {"symbol": "LT.NS", "name": "Larsen & Toubro", "sector": "Infra & Capex", "asset_type": "Stock", "horizon": "short", "risk": "Moderate", "why": "India capex proxy with strong order book momentum."},
     {"symbol": "TATASTEEL.NS", "name": "Tata Steel", "sector": "Metals", "asset_type": "Stock", "horizon": "short", "risk": "High", "why": "Cyclical swing play; strictly follow ATR stop-loss and book quickly at resistance."},
     {"symbol": "SUNPHARMA.NS", "name": "Sun Pharma", "sector": "Pharma", "asset_type": "Stock", "horizon": "short", "risk": "Moderate", "why": "Defensive momentum leader during broader market pullbacks."},
+    {"symbol": "ETERNAL.NS", "name": "Eternal (Zomato)", "sector": "Quick Commerce / Tech", "asset_type": "Stock", "horizon": "short", "risk": "High", "why": "High-volume Nifty momentum stock; trade strictly with GTT stop-loss."},
+    {"symbol": "BEL.NS", "name": "Bharat Electronics", "sector": "Defence PSU", "asset_type": "Stock", "horizon": "short", "risk": "Moderate-High", "why": "Liquid defence electronics leader with strong institutional swing flows."},
 
     # --- MEDIUM-TERM GROWTH (6 – 24 Months) ---
     {"symbol": "HDFCBANK.NS", "name": "HDFC Bank", "sector": "Private Banking", "asset_type": "Stock", "horizon": "medium", "risk": "Low-Moderate", "why": "India's largest private bank; steady re-rating & deposit-led compounding over 1–2 yrs."},
@@ -28,6 +31,8 @@ STOCKS_AND_ETFS = [
     {"symbol": "TCS.NS", "name": "Tata Consultancy Services", "sector": "IT Services", "asset_type": "Stock", "horizon": "medium", "risk": "Low-Moderate", "why": "High-ROE global IT bellwether with steady dividends and buybacks."},
     {"symbol": "NTPC.NS", "name": "NTPC", "sector": "Power & Renewables", "asset_type": "Stock", "horizon": "medium", "risk": "Moderate", "why": "Regulated returns + massive solar/renewable capacity expansion."},
     {"symbol": "ITC.NS", "name": "ITC Ltd", "sector": "FMCG / Diversified", "asset_type": "Stock", "horizon": "medium", "risk": "Low-Moderate", "why": "Strong dividend yield (~3%+) cushioning downside during volatile quarters."},
+    {"symbol": "HAL.NS", "name": "Hindustan Aeronautics", "sector": "Aerospace & Defence", "asset_type": "Stock", "horizon": "medium", "risk": "Moderate-High", "why": "Multi-year defence order book visibility backed by indigenous jet programs."},
+    {"symbol": "INDIGO.NS", "name": "InterGlobe Aviation", "sector": "Aviation", "asset_type": "Stock", "horizon": "medium", "risk": "Moderate-High", "why": "Dominant domestic airline market share with international route growth."},
     {"symbol": "GOLDBEES.NS", "name": "Nippon Gold BeES ETF", "sector": "Gold Commodity", "asset_type": "ETF", "horizon": "medium", "risk": "Moderate", "why": "Currency & inflation hedge; qualifies for 12.5% LTCG after just 12 months (listed ETF)."},
 
     # --- LONG-TERM WEALTH COMPOUNDERS (3 – 10+ Years) ---
@@ -36,6 +41,7 @@ STOCKS_AND_ETFS = [
     {"symbol": "MID150BEES.NS", "name": "Nippon Midcap 150 BeES", "sector": "Mid Cap Index", "asset_type": "ETF", "horizon": "long", "risk": "High", "why": "Broadly diversified 150 mid-cap leaders for 5Y–10Y wealth acceleration."},
     {"symbol": "BAJFINANCE.NS", "name": "Bajaj Finance", "sector": "NBFC Lending", "asset_type": "Stock", "horizon": "long", "risk": "Moderate-High", "why": "Premier consumer lending franchise built for multi-year digital credit growth."},
     {"symbol": "TITAN.NS", "name": "Titan Company", "sector": "Consumer / Jewellery", "asset_type": "Stock", "horizon": "long", "risk": "Moderate", "why": "Organised jewellery shift (Tanishq) + rising Indian middle-class income."},
+    {"symbol": "TRENT.NS", "name": "Trent Ltd", "sector": "Retail (Zudio/Westside)", "asset_type": "Stock", "horizon": "long", "risk": "High", "why": "India's fastest-scaling value fashion retailer; best accumulated on pullbacks."},
     {"symbol": "ASIANPAINT.NS", "name": "Asian Paints", "sector": "Consumer / Paints", "asset_type": "Stock", "horizon": "long", "risk": "Moderate", "why": "Deep distribution moat & recovery compounder for patient 5Y+ investors."},
     {"symbol": "LIQUIDBEES.NS", "name": "Nippon Liquid BeES ETF", "sector": "Cash / Overnight", "asset_type": "ETF", "horizon": "long", "risk": "Very Low", "why": "Instant-pledge cash parking inside your demat account between trades."},
 ]

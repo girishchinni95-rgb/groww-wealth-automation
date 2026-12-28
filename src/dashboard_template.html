@@ -12,7 +12,9 @@
     .tab-scroll { -ms-overflow-style: none; scrollbar-width: none; }
     .tabular-nums { font-variant-numeric: tabular-nums; }
     @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+    @keyframes pulseDot { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
     .fade-in { animation: fadeIn 0.2s ease-out; }
+    .pulse-live { animation: pulseDot 1.6s ease-in-out infinite; }
     .modal-backdrop { background: rgba(0, 0, 0, 0.55); backdrop-filter: blur(2px); }
     input[type="range"] { cursor: pointer; }
     table th, table td { white-space: nowrap; }
@@ -23,51 +25,60 @@
   <!-- TOP HEADER -->
   <header class="sticky top-0 z-30 bg-[var(--card)] border-b border-[var(--border)]">
     <div class="max-w-7xl mx-auto px-3 sm:px-6">
-      <div class="flex items-center justify-between gap-3 py-2.5">
+      <div class="flex flex-wrap items-center justify-between gap-2 py-2.5">
         <div class="flex items-center gap-2.5 min-w-0">
           <div class="w-8 h-8 rounded-full flex items-center justify-center font-bold text-sm shrink-0 bg-[var(--primary)] text-[var(--primary-foreground)]">
-            G+
+            WP
           </div>
           <div class="min-w-0">
-            <h1 class="text-sm sm:text-base font-bold leading-tight truncate">WealthPilot <span class="font-normal text-[var(--muted-foreground)] text-xs hidden sm:inline">• Groww-Style Automation</span></h1>
-            <p id="updated-ts" class="text-xs text-[var(--muted-foreground)] truncate">Loading live data…</p>
+            <div class="flex items-center gap-2 flex-wrap">
+              <h1 class="text-sm sm:text-base font-bold leading-tight truncate">WealthPilot <span class="font-normal text-[var(--muted-foreground)] text-xs hidden sm:inline">• Live NSE &amp; AMFI</span></h1>
+              <span id="live-status-pill" class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-xs font-semibold bg-[var(--content)] border border-[var(--border)]">
+                <span id="live-dot" class="w-2 h-2 rounded-full bg-[var(--muted-foreground)]"></span>
+                <span id="live-label">IST</span>
+              </span>
+            </div>
+            <p id="updated-ts" class="text-xs text-[var(--muted-foreground)] truncate">Syncing live market data…</p>
           </div>
         </div>
 
-        <div class="flex items-center gap-2 shrink-0">
-          <span id="repo-pill" class="hidden md:inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium bg-[var(--content)] border border-[var(--border)] text-[var(--muted-foreground)]">
-            RBI Repo: <strong class="text-[var(--foreground)]">6.00%</strong>
-          </span>
-          <button id="open-paper-badge" onclick="switchTab('portfolio')" class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-[var(--content)] border border-[var(--border)] hover:opacity-90 transition cursor-pointer tabular-nums">
-            Paper: <span id="hdr-cash" class="font-bold">₹10.00L</span>
+        <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          <button id="sync-btn" onclick="refreshLiveJson(true)" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-[var(--content)] border border-[var(--border)] hover:opacity-90 transition cursor-pointer" title="Fetch latest live market_data.json">
+            ↻ Live
+          </button>
+          <button onclick="openWaModal()" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold border border-[var(--border)] hover:opacity-90 transition cursor-pointer" style="background: rgba(16,185,129,0.14); color: var(--success);" title="Set up free WhatsApp alerts">
+            WhatsApp
+          </button>
+          <button onclick="switchTab('portfolio')" class="hidden sm:inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-[var(--content)] border border-[var(--border)] hover:opacity-90 transition cursor-pointer tabular-nums">
+            Portfolio: <span id="hdr-cash" class="font-bold">₹0</span>
           </button>
         </div>
       </div>
 
       <!-- NAVIGATION TABS -->
       <nav id="tab-bar" class="flex gap-1 overflow-x-auto tab-scroll -mb-px" aria-label="Main sections">
-        <button data-tab="explore" onclick="switchTab('explore')" class="tab-btn px-3 py-2 text-xs sm:text-sm font-semibold border-b-2 transition whitespace-nowrap cursor-pointer">Explore</button>
+        <button data-tab="explore" onclick="switchTab('explore')" class="tab-btn px-3 py-2 text-xs sm:text-sm font-semibold border-b-2 transition whitespace-nowrap cursor-pointer">Live Market</button>
         <button data-tab="signals" onclick="switchTab('signals')" class="tab-btn px-3 py-2 text-xs sm:text-sm font-semibold border-b-2 transition whitespace-nowrap cursor-pointer">Entry &amp; Exit Signals</button>
         <button data-tab="mutuals" onclick="switchTab('mutuals')" class="tab-btn px-3 py-2 text-xs sm:text-sm font-semibold border-b-2 transition whitespace-nowrap cursor-pointer">Mutual Funds</button>
         <button data-tab="bonds" onclick="switchTab('bonds')" class="tab-btn px-3 py-2 text-xs sm:text-sm font-semibold border-b-2 transition whitespace-nowrap cursor-pointer">Bonds &amp; FD</button>
         <button data-tab="planner" onclick="switchTab('planner')" class="tab-btn px-3 py-2 text-xs sm:text-sm font-semibold border-b-2 transition whitespace-nowrap cursor-pointer">1M–5Y Plan &amp; Calcs</button>
-        <button data-tab="portfolio" onclick="switchTab('portfolio')" class="tab-btn px-3 py-2 text-xs sm:text-sm font-semibold border-b-2 transition whitespace-nowrap cursor-pointer">Paper Portfolio</button>
+        <button data-tab="portfolio" onclick="switchTab('portfolio')" class="tab-btn px-3 py-2 text-xs sm:text-sm font-semibold border-b-2 transition whitespace-nowrap cursor-pointer">My Portfolio</button>
       </nav>
     </div>
   </header>
 
   <!-- MAIN CONTENT -->
   <main class="max-w-7xl mx-auto px-3 sm:px-6 py-4 space-y-5">
-    <!-- DISCLAIMER BAR -->
+    <!-- LIVE DATA SOURCE & DISCLAIMER BAR -->
     <div class="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-lg bg-[var(--card)] border border-[var(--border)] text-xs text-[var(--muted-foreground)]">
-      <span><strong>Educational &amp; Paper-Trading Tool:</strong> Automated live signals from NSE/Yahoo &amp; AMFI/MFAPI + FY 2026-27 tax rules. Not SEBI investment advice; no real-money auto-orders are placed.</span>
+      <span><strong>Live Data Feeds:</strong> NSE intraday quotes (every 30m during market hours + 60s auto-sync) &amp; official AMFI Direct-Growth NAVs. Direct links open Groww for real execution (educational only, not SEBI advice).</span>
       <span id="mood-chip" class="font-semibold text-[var(--foreground)]"></span>
     </div>
 
     <!-- TAB 1: EXPLORE -->
     <section id="tab-explore" class="tab-panel space-y-5 fade-in">
       <!-- Live Indices -->
-      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3" id="indices-grid"></div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3" id="indices-grid"></div>
 
       <!-- Summary Counters -->
       <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
@@ -446,48 +457,75 @@
       </div>
     </section>
 
-    <!-- TAB 6: PAPER PORTFOLIO & WATCHLIST -->
+    <!-- TAB 6: MY REAL GROWW PORTFOLIO & OPTIONAL PRACTICE -->
     <section id="tab-portfolio" class="tab-panel hidden space-y-4 fade-in">
-      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        <div class="p-3.5 rounded-xl bg-[var(--card)] border border-[var(--border)]">
-          <div class="text-xs text-[var(--muted-foreground)]">Available Virtual Cash</div>
-          <div id="pf-cash" class="text-lg sm:text-xl font-bold tabular-nums mt-0.5">—</div>
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="inline-flex rounded-lg overflow-hidden border border-[var(--border)] text-xs">
+          <button id="pf-mode-real" onclick="setPortfolioMode('real')" class="px-3 py-1.5 font-semibold cursor-pointer bg-[var(--primary)] text-[var(--primary-foreground)]">Real Groww Holdings</button>
+          <button id="pf-mode-practice" onclick="setPortfolioMode('practice')" class="px-3 py-1.5 font-semibold cursor-pointer bg-[var(--content)] text-[var(--foreground)]">Practice (₹10L)</button>
         </div>
-        <div class="p-3.5 rounded-xl bg-[var(--card)] border border-[var(--border)]">
-          <div class="text-xs text-[var(--muted-foreground)]">Invested Value</div>
-          <div id="pf-invested" class="text-lg sm:text-xl font-bold tabular-nums mt-0.5">—</div>
-        </div>
-        <div class="p-3.5 rounded-xl bg-[var(--card)] border border-[var(--border)]">
-          <div class="text-xs text-[var(--muted-foreground)]">Current Market Value</div>
-          <div id="pf-current" class="text-lg sm:text-xl font-bold tabular-nums mt-0.5">—</div>
-        </div>
-        <div class="p-3.5 rounded-xl bg-[var(--card)] border border-[var(--border)]">
-          <div class="text-xs text-[var(--muted-foreground)]">Total Unrealized P&amp;L</div>
-          <div id="pf-pnl" class="text-lg sm:text-xl font-bold tabular-nums mt-0.5">—</div>
+        <div class="flex gap-2">
+          <button onclick="switchTab('signals')" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-[var(--primary)] text-[var(--primary-foreground)] cursor-pointer">+ Add Holding</button>
+          <button id="pf-reset-btn" onclick="resetPortfolio()" class="hidden px-3 py-1.5 rounded-lg text-xs font-semibold bg-[var(--content)] border border-[var(--border)] hover:opacity-80 cursor-pointer">Reset Practice</button>
         </div>
       </div>
 
-      <div class="flex flex-wrap items-center justify-between gap-2">
-        <h2 class="text-sm sm:text-base font-bold">Open Paper Positions (Zero-Risk Practice)</h2>
-        <div class="flex gap-2">
-          <button onclick="switchTab('signals')" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-[var(--primary)] text-[var(--primary-foreground)] cursor-pointer">+ Place Virtual Trade</button>
-          <button onclick="resetPortfolio()" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-[var(--content)] border border-[var(--border)] hover:opacity-80 cursor-pointer">Reset ₹10L</button>
+      <!-- Summary KPIs -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <div class="p-3.5 rounded-xl bg-[var(--card)] border border-[var(--border)]">
+          <div id="pf-k1-lbl" class="text-xs text-[var(--muted-foreground)]">Total Invested</div>
+          <div id="pf-k1-val" class="text-lg sm:text-xl font-bold tabular-nums mt-0.5">₹0</div>
+        </div>
+        <div class="p-3.5 rounded-xl bg-[var(--card)] border border-[var(--border)]">
+          <div id="pf-k2-lbl" class="text-xs text-[var(--muted-foreground)]">Live Market Value</div>
+          <div id="pf-k2-val" class="text-lg sm:text-xl font-bold tabular-nums mt-0.5">₹0</div>
+        </div>
+        <div class="p-3.5 rounded-xl bg-[var(--card)] border border-[var(--border)]">
+          <div id="pf-k3-lbl" class="text-xs text-[var(--muted-foreground)]">Total Unrealized P&amp;L</div>
+          <div id="pf-k3-val" class="text-lg sm:text-xl font-bold tabular-nums mt-0.5">₹0</div>
+        </div>
+        <div class="p-3.5 rounded-xl bg-[var(--card)] border border-[var(--border)]">
+          <div id="pf-k4-lbl" class="text-xs text-[var(--muted-foreground)]">Est. Exit Tax (FY 26-27)</div>
+          <div id="pf-k4-val" class="text-lg sm:text-xl font-bold tabular-nums text-[var(--warning)] mt-0.5">₹0</div>
+        </div>
+      </div>
+
+      <!-- Real Mode Quick Add Form -->
+      <div id="real-add-form" class="p-3.5 rounded-xl bg-[var(--card)] border border-[var(--border)] grid grid-cols-2 sm:grid-cols-5 gap-2 items-end">
+        <div class="col-span-2 sm:col-span-1">
+          <label class="block text-xs text-[var(--muted-foreground)] mb-1">NSE Stock / ETF</label>
+          <select id="rh-symbol" class="w-full px-2 py-1.5 rounded-lg text-xs bg-[var(--content)] border border-[var(--border)] text-[var(--foreground)]"></select>
+        </div>
+        <div>
+          <label class="block text-xs text-[var(--muted-foreground)] mb-1">Qty Bought</label>
+          <input id="rh-qty" type="number" min="1" value="10" class="w-full px-2 py-1.5 rounded-lg text-xs bg-[var(--content)] border border-[var(--border)] text-[var(--foreground)] tabular-nums" />
+        </div>
+        <div>
+          <label class="block text-xs text-[var(--muted-foreground)] mb-1">Avg Buy Price (₹)</label>
+          <input id="rh-avg" type="number" min="0.05" step="0.05" placeholder="e.g. 1620" class="w-full px-2 py-1.5 rounded-lg text-xs bg-[var(--content)] border border-[var(--border)] text-[var(--foreground)] tabular-nums" />
+        </div>
+        <div>
+          <label class="block text-xs text-[var(--muted-foreground)] mb-1">Buy Date</label>
+          <input id="rh-date" type="date" class="w-full px-2 py-1.5 rounded-lg text-xs bg-[var(--content)] border border-[var(--border)] text-[var(--foreground)]" />
+        </div>
+        <button onclick="addRealHolding()" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-[var(--primary)] text-[var(--primary-foreground)] cursor-pointer hover:opacity-90">Save Holding</button>
+      </div>
+
+      <!-- Tax Harvest Bar (Real Mode) -->
+      <div id="harvest-bar" class="px-3.5 py-2.5 rounded-xl bg-[var(--card)] border border-[var(--border)] text-xs space-y-1.5">
+        <div class="flex justify-between gap-2">
+          <span><strong>FY 2026-27 Free ₹1.25L LTCG Tax-Harvest Meter</strong> (gains held &gt;12 months)</span>
+          <span id="harvest-txt" class="font-bold tabular-nums">₹0 / ₹1,25,000</span>
+        </div>
+        <div class="h-2 rounded-full bg-[var(--content)] overflow-hidden">
+          <div id="harvest-fill" class="h-full rounded-full bg-[var(--success)]" style="width:0%"></div>
         </div>
       </div>
 
       <div class="rounded-xl bg-[var(--card)] border border-[var(--border)] overflow-hidden">
         <div class="overflow-x-auto">
           <table class="w-full text-left text-xs sm:text-sm">
-            <thead class="bg-[var(--content)] text-[var(--muted-foreground)] border-b border-[var(--border)] text-xs">
-              <tr>
-                <th class="py-2.5 px-3">Asset</th>
-                <th class="py-2.5 px-3 text-right">Qty</th>
-                <th class="py-2.5 px-3 text-right">Avg Buy</th>
-                <th class="py-2.5 px-3 text-right">LTP</th>
-                <th class="py-2.5 px-3 text-right">P&amp;L</th>
-                <th class="py-2.5 px-3 text-right">Action</th>
-              </tr>
-            </thead>
+            <thead id="pf-thead" class="bg-[var(--content)] text-[var(--muted-foreground)] border-b border-[var(--border)] text-xs"></thead>
             <tbody id="pf-tbody" class="divide-y divide-[var(--border)]"></tbody>
           </table>
         </div>
@@ -495,18 +533,18 @@
 
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <div class="p-4 rounded-xl bg-[var(--card)] border border-[var(--border)] space-y-2">
-          <h3 class="text-sm font-bold">Starred Watchlist</h3>
+          <h3 class="text-sm font-bold">Live Watchlist</h3>
           <div id="watchlist-box" class="divide-y divide-[var(--border)]"></div>
         </div>
         <div class="p-4 rounded-xl bg-[var(--card)] border border-[var(--border)] space-y-2">
-          <h3 class="text-sm font-bold">Order History</h3>
+          <h3 class="text-sm font-bold">Activity &amp; Order Log</h3>
           <div id="history-box" class="divide-y divide-[var(--border)] max-h-64 overflow-y-auto"></div>
         </div>
       </div>
     </section>
   </main>
 
-  <!-- STOCK DETAIL & GROWW-STYLE PAPER ORDER MODAL -->
+  <!-- LIVE STOCK DETAIL & GROWW DEEP-LINK MODAL -->
   <div id="detail-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-3 modal-backdrop" onclick="if(event.target===this) closeModal()">
     <div class="w-full max-w-2xl max-h-[92vh] overflow-y-auto rounded-2xl bg-[var(--card)] border border-[var(--border)] p-4 sm:p-5 space-y-4">
       <div class="flex items-start justify-between gap-3">
@@ -517,16 +555,32 @@
           </div>
           <p id="m-sub" class="text-xs text-[var(--muted-foreground)] mt-0.5"></p>
         </div>
-        <div class="flex items-center gap-2 shrink-0">
+        <div class="flex items-center gap-1.5 shrink-0">
+          <a id="m-groww-link" href="https://groww.in/stocks" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90">Groww ↗</a>
           <button id="m-star-btn" onclick="toggleWatchlist()" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-[var(--content)] border border-[var(--border)] cursor-pointer">☆ Watch</button>
           <button onclick="closeModal()" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-[var(--content)] border border-[var(--border)] cursor-pointer">✕</button>
         </div>
       </div>
 
-      <div class="flex flex-wrap items-baseline gap-3">
-        <span id="m-price" class="text-2xl font-bold tabular-nums"></span>
-        <span id="m-chg" class="text-sm font-semibold tabular-nums"></span>
-        <span id="m-date" class="text-xs text-[var(--muted-foreground)]"></span>
+      <div class="flex flex-wrap items-baseline justify-between gap-2">
+        <div class="flex flex-wrap items-baseline gap-3">
+          <span id="m-price" class="text-2xl font-bold tabular-nums"></span>
+          <span id="m-chg" class="text-sm font-semibold tabular-nums"></span>
+          <span id="m-date" class="text-xs text-[var(--muted-foreground)]"></span>
+        </div>
+        <span id="m-vol" class="text-xs text-[var(--muted-foreground)] tabular-nums"></span>
+      </div>
+
+      <!-- Day Range Bar -->
+      <div class="space-y-1 text-xs">
+        <div class="flex justify-between text-[var(--muted-foreground)] tabular-nums">
+          <span>Day Low: <strong id="m-dlow" class="text-[var(--foreground)]">—</strong></span>
+          <span>Prev Close: <strong id="m-prev" class="text-[var(--foreground)]">—</strong></span>
+          <span>Day High: <strong id="m-dhigh" class="text-[var(--foreground)]">—</strong></span>
+        </div>
+        <div class="relative h-2 rounded-full bg-[var(--content)] border border-[var(--border)]">
+          <div id="m-day-marker" class="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-3 h-3 rounded-full bg-[var(--primary)] border-2 border-[var(--card)]" style="left:50%"></div>
+        </div>
       </div>
 
       <div id="m-chart" class="w-full rounded-xl bg-[var(--content)] border border-[var(--border)] p-3"></div>
@@ -556,31 +610,75 @@
         <div><strong>🏁 Best Exit Plan:</strong> <span id="m-xtime" class="text-[var(--muted-foreground)]"></span></div>
       </div>
 
-      <!-- Virtual Groww-Style Buy/Sell Ticket -->
+      <!-- Quick Log Real Holding or Practice Order -->
       <div class="p-3.5 rounded-xl bg-[var(--content)] border border-[var(--border)] space-y-2.5">
-        <div class="flex items-center justify-between">
-          <span class="text-xs font-bold">Virtual Order Ticket (Paper Trade — ₹0 Risk)</span>
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <span class="text-xs font-bold">Track Position (Real Groww Holding or Practice)</span>
           <span id="m-holding-info" class="text-xs text-[var(--muted-foreground)]"></span>
         </div>
         <div class="flex flex-wrap items-center gap-2">
           <input id="m-qty" type="number" min="1" value="10" oninput="updateOrderTotal()" class="w-24 px-2.5 py-1.5 rounded-lg text-xs sm:text-sm bg-[var(--card)] border border-[var(--border)] text-[var(--foreground)] tabular-nums" />
           <span id="m-total" class="text-xs font-semibold tabular-nums flex-1"></span>
-          <button onclick="executePaperTrade('BUY')" class="px-4 py-1.5 rounded-lg text-xs font-bold bg-[var(--success)] text-[var(--primary-foreground)] cursor-pointer hover:opacity-90">BUY</button>
-          <button onclick="executePaperTrade('SELL')" class="px-4 py-1.5 rounded-lg text-xs font-bold bg-[var(--error)] text-[var(--primary-foreground)] cursor-pointer hover:opacity-90">SELL</button>
+          <button onclick="saveRealFromModal()" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-[var(--primary)] text-[var(--primary-foreground)] cursor-pointer hover:opacity-90">+ Log Real</button>
+          <button onclick="executePaperTrade('BUY')" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-[var(--success)] text-[var(--primary-foreground)] cursor-pointer hover:opacity-90">Practice BUY</button>
+          <button onclick="executePaperTrade('SELL')" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-[var(--error)] text-[var(--primary-foreground)] cursor-pointer hover:opacity-90">SELL</button>
         </div>
         <div id="m-trade-msg" class="text-xs font-medium min-h-[16px]"></div>
       </div>
     </div>
   </div>
 
+  <!-- WHATSAPP ALERTS SETUP MODAL -->
+  <div id="wa-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-3 modal-backdrop" onclick="if(event.target===this) closeWaModal()">
+    <div class="w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-2xl bg-[var(--card)] border border-[var(--border)] p-4 sm:p-5 space-y-3.5 text-xs sm:text-sm">
+      <div class="flex items-start justify-between gap-2">
+        <div>
+          <h2 class="text-base font-bold">Live WhatsApp Alerts Setup (100% Free)</h2>
+          <p class="text-xs text-[var(--muted-foreground)] mt-0.5">Fires automatically on 08:45 AM Pre-Market, 12:15 PM Mid-Day, 04:00 PM Close &amp; every LIVE Signal Flip!</p>
+        </div>
+        <button onclick="closeWaModal()" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-[var(--content)] border border-[var(--border)] cursor-pointer">✕</button>
+      </div>
+
+      <div class="p-3 rounded-xl bg-[var(--content)] border border-[var(--border)] space-y-2 text-xs">
+        <div class="font-bold text-[var(--success)]">Option A — CallMeBot (Easiest, 60-Second Free Setup)</div>
+        <ol class="list-decimal list-inside space-y-1 text-[var(--muted-foreground)]">
+          <li>Save CallMeBot's official WhatsApp number shown on <strong>callmebot.com/blog/free-api-whatsapp-messages</strong>.</li>
+          <li>Send the message: <code class="px-1 py-0.5 rounded bg-[var(--card)] border border-[var(--border)] text-[var(--foreground)]">I allow callmebot to send me messages</code></li>
+          <li>You receive your personal <strong>API key</strong> on WhatsApp in seconds.</li>
+          <li>Open your GitHub repo → <strong>Settings → Secrets and variables → Actions → New repository secret</strong> and add:
+            <div class="mt-1.5 space-y-1 font-mono text-[var(--foreground)]">
+              <div>• <strong>WHATSAPP_PHONE</strong> = +91XXXXXXXXXX</div>
+              <div>• <strong>CALLMEBOT_API_KEY</strong> = your_key</div>
+            </div>
+          </li>
+          <li>Go to <strong>Actions → Live NSE, MF &amp; WhatsApp Wealth Automation → Run workflow</strong> to test right now!</li>
+        </ol>
+      </div>
+
+      <div class="p-3 rounded-xl bg-[var(--content)] border border-[var(--border)] space-y-1.5 text-xs">
+        <div class="font-bold">Option B — Official Meta WhatsApp Cloud API (Free 1,000 msgs/mo)</div>
+        <p class="text-[var(--muted-foreground)]">Add these 3 GitHub Actions Secrets instead (never paste tokens in chat!):</p>
+        <div class="space-y-0.5 font-mono text-[var(--foreground)]">
+          <div>• <strong>WA_ACCESS_TOKEN</strong></div>
+          <div>• <strong>WA_PHONE_NUMBER_ID</strong></div>
+          <div>• <strong>WA_RECIPIENT_PHONE</strong> (e.g. 91XXXXXXXXXX)</div>
+        </div>
+      </div>
+
+      <p class="text-xs text-[var(--muted-foreground)]">🔒 Secrets are stored encrypted inside GitHub Actions — never inside public code.</p>
+    </div>
+  </div>
+
   <script>
-    const DATA = __MARKET_DATA_JSON__;
+    let DATA = __MARKET_DATA_JSON__;
 
     // State
     let showMFTax = true;
     let calcMode = 'sip';
+    let pfMode = 'real';
     let activeSymbol = null;
     const STORE_KEY = 'groww_wealth_paper_v1';
+    const REAL_KEY = 'wealthpilot_real_holdings_v1';
     const START_CASH = 1000000;
 
     function loadPortfolio() {
@@ -588,13 +686,97 @@
         const raw = localStorage.getItem(STORE_KEY);
         if (raw) return JSON.parse(raw);
       } catch (e) {}
-      return { cash: START_CASH, holdings: {}, history: [], watchlist: ['NIFTYBEES.NS', 'GOLDBEES.NS', 'HDFCBANK.NS'] };
+      return { cash: START_CASH, holdings: {}, history: [], watchlist: ['NIFTYBEES.NS', 'ICICIBANK.NS', 'HDFCBANK.NS', 'TITAN.NS'] };
+    }
+    function loadRealHoldings() {
+      try {
+        const raw = localStorage.getItem(REAL_KEY);
+        if (raw) return JSON.parse(raw);
+      } catch (e) {}
+      return [];
     }
     let pf = loadPortfolio();
+    let realHoldings = loadRealHoldings();
+
     function savePortfolio() {
       try { localStorage.setItem(STORE_KEY, JSON.stringify(pf)); } catch (e) {}
+      updateHeaderPortfolioValue();
+    }
+    function saveRealHoldings() {
+      try { localStorage.setItem(REAL_KEY, JSON.stringify(realHoldings)); } catch (e) {}
+      updateHeaderPortfolioValue();
+    }
+    function updateHeaderPortfolioValue() {
       const hdr = document.getElementById('hdr-cash');
-      if (hdr) hdr.textContent = fmtLakh(pf.cash);
+      if (!hdr) return;
+      if (pfMode === 'real') {
+        const val = realHoldings.reduce((acc, h) => {
+          const live = DATA.stocks.find(x => x.symbol === h.symbol);
+          return acc + (live ? live.price : h.avg) * h.qty;
+        }, 0);
+        hdr.textContent = fmtLakh(val);
+      } else {
+        hdr.textContent = fmtLakh(pf.cash);
+      }
+    }
+
+    function updateLiveMarketClock() {
+      // Exact IST time using UTC + 5h30m
+      const now = new Date();
+      const istMs = now.getTime() + (now.getTimezoneOffset() * 60000) + (5.5 * 3600000);
+      const ist = new Date(istMs);
+      const wd = ist.getDay(); // 0=Sun..6=Sat
+      const mins = ist.getHours() * 60 + ist.getMinutes();
+      const dot = document.getElementById('live-dot');
+      const lbl = document.getElementById('live-label');
+      if (!dot || !lbl) return;
+      if (wd >= 1 && wd <= 5 && mins >= 555 && mins <= 930) {
+        lbl.textContent = 'NSE LIVE';
+        dot.style.background = 'var(--success)';
+        dot.classList.add('pulse-live');
+      } else if (wd >= 1 && wd <= 5 && mins >= 540 && mins < 555) {
+        lbl.textContent = 'PRE-OPEN';
+        dot.style.background = 'var(--warning)';
+        dot.classList.add('pulse-live');
+      } else {
+        lbl.textContent = 'NSE CLOSED';
+        dot.style.background = 'var(--muted-foreground)';
+        dot.classList.remove('pulse-live');
+      }
+    }
+
+    async function refreshLiveJson(manual = false) {
+      const btn = document.getElementById('sync-btn');
+      if (btn && manual) btn.textContent = '↻ …';
+      try {
+        const res = await fetch(`./market_data.json?t=${Date.now()}`, { cache: 'no-store' });
+        if (!res.ok) throw new Error('no live file');
+        const fresh = await res.json();
+        if (fresh && fresh.stocks && fresh.stocks.length) {
+          DATA = fresh;
+          renderExplore();
+          renderSignals();
+          renderMFs();
+          renderBonds();
+          populateRealSymbolDropdown();
+          renderPortfolio();
+          if (activeSymbol) openModal(activeSymbol);
+        }
+      } catch (e) {
+        // Inside offline/sandboxed artifact view, keep embedded snapshot quietly
+      } finally {
+        updateLiveMarketClock();
+        if (btn) btn.textContent = '↻ Live';
+      }
+    }
+
+    function openWaModal() {
+      const el = document.getElementById('wa-modal');
+      el.classList.remove('hidden'); el.classList.add('flex');
+    }
+    function closeWaModal() {
+      const el = document.getElementById('wa-modal');
+      el.classList.add('hidden'); el.classList.remove('flex');
     }
 
     function fmtINR(n, d = 0) {
@@ -785,7 +967,7 @@
         <tr class="hover:bg-[var(--content)] transition cursor-pointer" onclick="openModal('${s.symbol}')">
           <td class="py-2.5 px-3">
             <div class="font-semibold text-xs sm:text-sm">${s.name}</div>
-            <div class="text-xs text-[var(--muted-foreground)]">${s.symbol.replace('.NS','')} • ${s.horizon.toUpperCase()} • ${s.asset_type}</div>
+            <div class="text-xs text-[var(--muted-foreground)]">${s.symbol.replace('.NS','')} • ${s.horizon.toUpperCase()}${s.volume ? ' • Vol ' + (s.volume >= 1e6 ? (s.volume/1e6).toFixed(1)+'M' : Math.round(s.volume/1e3)+'K') : ''}</div>
           </td>
           <td class="py-2.5 px-3 text-right tabular-nums">
             <div class="font-bold">${Number(s.price).toLocaleString('en-IN', { maximumFractionDigits: 2 })}</div>
@@ -797,7 +979,7 @@
           <td class="py-2.5 px-3 text-right tabular-nums text-xs text-[var(--error)]">₹${Math.round(s.stop_loss).toLocaleString('en-IN')}</td>
           <td class="py-2.5 px-3 text-right tabular-nums text-xs font-semibold">1:${s.rr_ratio}</td>
           <td class="py-2.5 px-3 text-right tabular-nums text-xs">${s.rsi14}</td>
-          <td class="py-2.5 px-3 text-right"><button class="px-2.5 py-1 rounded-md text-xs font-semibold bg-[var(--primary)] text-[var(--primary-foreground)] cursor-pointer">Trade</button></td>
+          <td class="py-2.5 px-3 text-right"><button class="px-2.5 py-1 rounded-md text-xs font-semibold bg-[var(--primary)] text-[var(--primary-foreground)] cursor-pointer">Live Plan</button></td>
         </tr>
       `).join('') : `<tr><td colspan="9" class="py-6 text-center text-xs text-[var(--muted-foreground)]">No instruments match your filter.</td></tr>`;
     }
@@ -1042,7 +1224,7 @@
       `).join('');
     }
 
-    // 6. MODAL & PAPER TRADING
+    // 6. MODAL, REAL GROWW HOLDINGS & OPTIONAL PRACTICE
     function openModal(symbol) {
       const s = DATA.stocks.find(x => x.symbol === symbol);
       if (!s) return;
@@ -1052,11 +1234,21 @@
       sigEl.textContent = s.signal;
       sigEl.setAttribute('style', signalBadgeStyle(s.signal));
       document.getElementById('m-sub').textContent = `${s.symbol} • ${s.sector} • ${s.asset_type} • ${s.hold_window} • Risk: ${s.risk_level}`;
+      document.getElementById('m-groww-link').href = s.groww_url || `https://groww.in/search?q=${encodeURIComponent(s.name)}`;
       document.getElementById('m-price').textContent = fmtINR(s.price, 2);
       const chgEl = document.getElementById('m-chg');
       chgEl.textContent = `${s.day_chg >= 0 ? '+' : ''}${s.day_chg.toFixed(2)} (${fmtPct(s.day_chg_pct)})`;
       chgEl.className = `text-sm font-semibold tabular-nums ${pctCls(s.day_chg_pct)}`;
-      document.getElementById('m-date').textContent = `As of ${s.last_date}`;
+      document.getElementById('m-date').textContent = s.market_time_ist ? `Tick: ${s.market_time_ist}` : `As of ${s.last_date}`;
+      document.getElementById('m-vol').textContent = s.volume ? `Vol: ${Number(s.volume).toLocaleString('en-IN')}` : '';
+
+      const dlow = s.day_low ?? s.price, dhigh = s.day_high ?? s.price, prev = s.prev_close ?? s.price;
+      document.getElementById('m-dlow').textContent = fmtINR(dlow, 2);
+      document.getElementById('m-dhigh').textContent = fmtINR(dhigh, 2);
+      document.getElementById('m-prev').textContent = fmtINR(prev, 2);
+      const pctPos = dhigh > dlow ? Math.max(4, Math.min(96, ((s.price - dlow) / (dhigh - dlow)) * 100)) : 50;
+      document.getElementById('m-day-marker').style.left = pctPos.toFixed(1) + '%';
+
       document.getElementById('m-chart').innerHTML = detailedChartSVG(s);
       document.getElementById('m-entry').textContent = `₹${Math.round(s.entry_low).toLocaleString('en-IN')}–₹${Math.round(s.entry_high).toLocaleString('en-IN')}`;
       document.getElementById('m-targets').textContent = `₹${Math.round(s.target1).toLocaleString('en-IN')} / ₹${Math.round(s.target2).toLocaleString('en-IN')}`;
@@ -1093,14 +1285,85 @@
       updateWatchBtn();
     }
     function updateHoldingInfo() {
-      const h = pf.holdings[activeSymbol];
-      document.getElementById('m-holding-info').textContent = h ? `Held: ${h.qty} @ ₹${h.avg.toFixed(1)}` : 'Held: 0 shares';
+      const rh = realHoldings.filter(h => h.symbol === activeSymbol);
+      const rQty = rh.reduce((a, b) => a + b.qty, 0);
+      const ph = pf.holdings[activeSymbol];
+      const parts = [];
+      if (rQty > 0) parts.push(`Real: ${rQty}`);
+      if (ph) parts.push(`Practice: ${ph.qty}`);
+      document.getElementById('m-holding-info').textContent = parts.length ? parts.join(' | ') : 'Not held yet';
     }
     function updateOrderTotal() {
       const s = DATA.stocks.find(x => x.symbol === activeSymbol);
       const qty = Math.max(1, parseInt(document.getElementById('m-qty').value || '1', 10));
       if (!s) return;
       document.getElementById('m-total').textContent = `Est. Value: ${fmtINR(s.price * qty, 0)}`;
+    }
+
+    function populateRealSymbolDropdown() {
+      const sel = document.getElementById('rh-symbol');
+      if (!sel) return;
+      const cur = sel.value;
+      sel.innerHTML = DATA.stocks.map(s => `<option value="${s.symbol}">${s.name} (₹${s.price.toFixed(1)})</option>`).join('');
+      if (cur && DATA.stocks.some(s => s.symbol === cur)) sel.value = cur;
+      const dateEl = document.getElementById('rh-date');
+      if (dateEl && !dateEl.value) dateEl.value = new Date().toISOString().slice(0, 10);
+    }
+
+    function addRealHolding() {
+      const sym = document.getElementById('rh-symbol').value;
+      const qty = Math.max(1, parseInt(document.getElementById('rh-qty').value || '0', 10));
+      const avg = parseFloat(document.getElementById('rh-avg').value || '0');
+      const buyDate = document.getElementById('rh-date').value || new Date().toISOString().slice(0, 10);
+      const s = DATA.stocks.find(x => x.symbol === sym);
+      if (!s || qty <= 0 || isNaN(avg) || avg <= 0) {
+        alert('Please enter a valid Quantity and Avg Buy Price.');
+        return;
+      }
+      realHoldings.unshift({ id: Date.now(), symbol: sym, name: s.name, qty, avg, buyDate });
+      pf.history.unshift({ ts: new Date().toLocaleString('en-IN'), side: 'REAL ADD', symbol: sym, name: s.name, qty, price: avg });
+      saveRealHoldings();
+      savePortfolio();
+      document.getElementById('rh-avg').value = '';
+      renderPortfolio();
+    }
+
+    function saveRealFromModal() {
+      const s = DATA.stocks.find(x => x.symbol === activeSymbol);
+      const qty = Math.max(1, parseInt(document.getElementById('m-qty').value || '1', 10));
+      const msg = document.getElementById('m-trade-msg');
+      if (!s || qty <= 0) return;
+      const buyDate = new Date().toISOString().slice(0, 10);
+      realHoldings.unshift({ id: Date.now(), symbol: s.symbol, name: s.name, qty, avg: s.price, buyDate });
+      pf.history.unshift({ ts: new Date().toLocaleString('en-IN'), side: 'REAL ADD', symbol: s.symbol, name: s.name, qty, price: s.price });
+      saveRealHoldings();
+      savePortfolio();
+      msg.textContent = `✓ Logged ${qty} real ${s.symbol} @ ₹${s.price.toFixed(2)} (edit price/date anytime in My Portfolio)`;
+      msg.className = 'text-xs font-medium text-[var(--success)]';
+      updateHoldingInfo();
+      renderPortfolio();
+    }
+
+    function deleteRealHolding(id, ev) {
+      if (ev) ev.stopPropagation();
+      realHoldings = realHoldings.filter(h => h.id !== id);
+      saveRealHoldings();
+      renderPortfolio();
+    }
+
+    function setPortfolioMode(mode) {
+      pfMode = mode;
+      document.getElementById('pf-mode-real').className = mode === 'real'
+        ? 'px-3 py-1.5 font-semibold cursor-pointer bg-[var(--primary)] text-[var(--primary-foreground)]'
+        : 'px-3 py-1.5 font-semibold cursor-pointer bg-[var(--content)] text-[var(--foreground)]';
+      document.getElementById('pf-mode-practice').className = mode === 'practice'
+        ? 'px-3 py-1.5 font-semibold cursor-pointer bg-[var(--primary)] text-[var(--primary-foreground)]'
+        : 'px-3 py-1.5 font-semibold cursor-pointer bg-[var(--content)] text-[var(--foreground)]';
+      document.getElementById('real-add-form').style.display = mode === 'real' ? 'grid' : 'none';
+      document.getElementById('harvest-bar').style.display = mode === 'real' ? 'block' : 'none';
+      document.getElementById('pf-reset-btn').classList.toggle('hidden', mode !== 'practice');
+      updateHeaderPortfolioValue();
+      renderPortfolio();
     }
 
     function executePaperTrade(side) {
@@ -1112,7 +1375,7 @@
       const value = s.price * qty;
       if (side === 'BUY') {
         if (value > pf.cash) {
-          msg.textContent = `Insufficient virtual cash (${fmtINR(pf.cash)} left).`;
+          msg.textContent = `Insufficient practice cash (${fmtINR(pf.cash)} left).`;
           msg.className = 'text-xs font-medium text-[var(--error)]';
           return;
         }
@@ -1122,21 +1385,21 @@
         cur.qty = newQty;
         pf.holdings[s.symbol] = cur;
         pf.cash -= value;
-        pf.history.unshift({ ts: new Date().toLocaleString('en-IN'), side: 'BUY', symbol: s.symbol, name: s.name, qty, price: s.price });
-        msg.textContent = `✓ Bought ${qty} ${s.symbol} @ ₹${s.price.toFixed(2)} (virtual)`;
+        pf.history.unshift({ ts: new Date().toLocaleString('en-IN'), side: 'PRACTICE BUY', symbol: s.symbol, name: s.name, qty, price: s.price });
+        msg.textContent = `✓ Practice bought ${qty} ${s.symbol} @ ₹${s.price.toFixed(2)}`;
         msg.className = 'text-xs font-medium text-[var(--success)]';
       } else {
         const cur = pf.holdings[s.symbol];
         if (!cur || cur.qty < qty) {
-          msg.textContent = `You only hold ${cur ? cur.qty : 0} virtual shares.`;
+          msg.textContent = `You only hold ${cur ? cur.qty : 0} practice shares.`;
           msg.className = 'text-xs font-medium text-[var(--error)]';
           return;
         }
         cur.qty -= qty;
         if (cur.qty === 0) delete pf.holdings[s.symbol];
         pf.cash += value;
-        pf.history.unshift({ ts: new Date().toLocaleString('en-IN'), side: 'SELL', symbol: s.symbol, name: s.name, qty, price: s.price });
-        msg.textContent = `✓ Sold ${qty} ${s.symbol} @ ₹${s.price.toFixed(2)} (virtual)`;
+        pf.history.unshift({ ts: new Date().toLocaleString('en-IN'), side: 'PRACTICE SELL', symbol: s.symbol, name: s.name, qty, price: s.price });
+        msg.textContent = `✓ Practice sold ${qty} ${s.symbol} @ ₹${s.price.toFixed(2)}`;
         msg.className = 'text-xs font-medium text-[var(--success)]';
       }
       savePortfolio();
@@ -1145,43 +1408,119 @@
     }
 
     function resetPortfolio() {
-      pf = { cash: START_CASH, holdings: {}, history: [], watchlist: ['NIFTYBEES.NS', 'GOLDBEES.NS', 'HDFCBANK.NS'] };
+      pf = { cash: START_CASH, holdings: {}, history: pf.history, watchlist: pf.watchlist };
       savePortfolio();
       renderPortfolio();
     }
 
     function renderPortfolio() {
-      let inv = 0, curVal = 0;
-      const entries = Object.entries(pf.holdings);
-      const rows = entries.map(([sym, h]) => {
-        const live = DATA.stocks.find(x => x.symbol === sym);
-        const ltp = live ? live.price : h.avg;
-        const cost = h.avg * h.qty;
-        const val = ltp * h.qty;
-        const pnl = val - cost;
-        const pnlPct = cost ? (pnl / cost) * 100 : 0;
-        inv += cost;
-        curVal += val;
-        return `
-          <tr class="hover:bg-[var(--content)] cursor-pointer" onclick="openModal('${sym}')">
-            <td class="py-2.5 px-3"><div class="font-semibold text-xs sm:text-sm">${h.name}</div><div class="text-xs text-[var(--muted-foreground)]">${sym}</div></td>
-            <td class="py-2.5 px-3 text-right tabular-nums text-xs">${h.qty}</td>
-            <td class="py-2.5 px-3 text-right tabular-nums text-xs">₹${h.avg.toFixed(2)}</td>
-            <td class="py-2.5 px-3 text-right tabular-nums text-xs font-semibold">₹${ltp.toFixed(2)}</td>
-            <td class="py-2.5 px-3 text-right tabular-nums text-xs font-bold ${pctCls(pnl)}">${fmtINR(pnl)} (${fmtPct(pnlPct)})</td>
-            <td class="py-2.5 px-3 text-right"><button class="px-2 py-1 rounded text-xs font-semibold bg-[var(--content)] border border-[var(--border)] cursor-pointer">Manage</button></td>
-          </tr>`;
-      }).join('');
+      const thead = document.getElementById('pf-thead');
+      const tbody = document.getElementById('pf-tbody');
 
-      document.getElementById('pf-cash').textContent = fmtINR(pf.cash, 0);
-      document.getElementById('pf-invested').textContent = fmtINR(inv, 0);
-      document.getElementById('pf-current').textContent = fmtINR(curVal, 0);
-      const totPnl = curVal - inv;
-      const pnlEl = document.getElementById('pf-pnl');
-      pnlEl.textContent = `${totPnl >= 0 ? '+' : ''}${fmtINR(totPnl, 0)}`;
-      pnlEl.className = `text-lg sm:text-xl font-bold tabular-nums mt-0.5 ${pctCls(totPnl)}`;
+      if (pfMode === 'real') {
+        let inv = 0, curVal = 0, stcgGain = 0, ltcgGain = 0;
+        const now = Date.now();
+        thead.innerHTML = `<tr>
+          <th class="py-2.5 px-3">Stock / Buy Date</th>
+          <th class="py-2.5 px-3 text-right">Qty</th>
+          <th class="py-2.5 px-3 text-right">Avg Buy</th>
+          <th class="py-2.5 px-3 text-right">Live LTP</th>
+          <th class="py-2.5 px-3 text-right">P&amp;L</th>
+          <th class="py-2.5 px-3">Tax / Alert</th>
+          <th class="py-2.5 px-3 text-right">Action</th>
+        </tr>`;
 
-      document.getElementById('pf-tbody').innerHTML = rows || `<tr><td colspan="6" class="py-6 text-center text-xs text-[var(--muted-foreground)]">No virtual positions yet. Click any stock in “Entry &amp; Exit Signals” to paper trade with ₹10,00,000!</td></tr>`;
+        const rows = realHoldings.map(h => {
+          const live = DATA.stocks.find(x => x.symbol === h.symbol);
+          const ltp = live ? live.price : h.avg;
+          const cost = h.avg * h.qty;
+          const val = ltp * h.qty;
+          const pnl = val - cost;
+          const pnlPct = cost ? (pnl / cost) * 100 : 0;
+          const days = Math.max(0, Math.floor((now - new Date(h.buyDate).getTime()) / 86400000));
+          const isLT = days > 365;
+          inv += cost;
+          curVal += val;
+          if (pnl > 0) {
+            if (isLT) ltcgGain += pnl;
+            else stcgGain += pnl;
+          }
+          let alertTag = isLT ? 'LTCG (>1Y)' : `STCG (${days}d)`;
+          if (live && ltp <= live.stop_loss) alertTag += ' • ⚠ SL HIT';
+          else if (live && ltp >= live.target1) alertTag += ' • 🎯 T1 HIT';
+          return `
+            <tr class="hover:bg-[var(--content)] cursor-pointer" onclick="openModal('${h.symbol}')">
+              <td class="py-2.5 px-3"><div class="font-semibold text-xs sm:text-sm">${h.name}</div><div class="text-xs text-[var(--muted-foreground)]">${h.symbol.replace('.NS','')} • ${h.buyDate}</div></td>
+              <td class="py-2.5 px-3 text-right tabular-nums text-xs">${h.qty}</td>
+              <td class="py-2.5 px-3 text-right tabular-nums text-xs">₹${h.avg.toFixed(2)}</td>
+              <td class="py-2.5 px-3 text-right tabular-nums text-xs font-semibold">₹${ltp.toFixed(2)}</td>
+              <td class="py-2.5 px-3 text-right tabular-nums text-xs font-bold ${pctCls(pnl)}">${fmtINR(pnl)} (${fmtPct(pnlPct)})</td>
+              <td class="py-2.5 px-3 text-xs font-medium">${alertTag}</td>
+              <td class="py-2.5 px-3 text-right"><button onclick="deleteRealHolding(${h.id}, event)" class="px-2 py-1 rounded text-xs font-semibold bg-[var(--content)] border border-[var(--border)] text-[var(--error)] cursor-pointer">Delete</button></td>
+            </tr>`;
+        }).join('');
+
+        const estTax = stcgGain * 0.208 + Math.max(0, ltcgGain - 125000) * 0.13;
+        const totPnl = curVal - inv;
+        document.getElementById('pf-k1-lbl').textContent = 'Real Invested';
+        document.getElementById('pf-k1-val').textContent = fmtINR(inv, 0);
+        document.getElementById('pf-k2-lbl').textContent = 'Live Market Value';
+        document.getElementById('pf-k2-val').textContent = fmtINR(curVal, 0);
+        document.getElementById('pf-k3-lbl').textContent = 'Total Live P&L';
+        const k3 = document.getElementById('pf-k3-val');
+        k3.textContent = `${totPnl >= 0 ? '+' : ''}${fmtINR(totPnl, 0)}`;
+        k3.className = `text-lg sm:text-xl font-bold tabular-nums mt-0.5 ${pctCls(totPnl)}`;
+        document.getElementById('pf-k4-lbl').textContent = 'Est. Exit Tax (FY 26-27)';
+        document.getElementById('pf-k4-val').textContent = fmtINR(estTax, 0);
+        document.getElementById('pf-k4-val').className = 'text-lg sm:text-xl font-bold tabular-nums text-[var(--warning)] mt-0.5';
+
+        const pctH = Math.min(100, (ltcgGain / 125000) * 100);
+        document.getElementById('harvest-txt').textContent = `${fmtINR(ltcgGain, 0)} / ₹1,25,000`;
+        document.getElementById('harvest-fill').style.width = pctH.toFixed(1) + '%';
+
+        tbody.innerHTML = rows || `<tr><td colspan="7" class="py-6 text-center text-xs text-[var(--muted-foreground)]">Add your real Groww stock/ETF holdings above to track live P&amp;L, SL/Target alerts &amp; FY 2026-27 tax! (Saved privately in your browser.)</td></tr>`;
+      } else {
+        let inv = 0, curVal = 0;
+        thead.innerHTML = `<tr>
+          <th class="py-2.5 px-3">Asset</th>
+          <th class="py-2.5 px-3 text-right">Qty</th>
+          <th class="py-2.5 px-3 text-right">Avg Buy</th>
+          <th class="py-2.5 px-3 text-right">Live LTP</th>
+          <th class="py-2.5 px-3 text-right">P&amp;L</th>
+          <th class="py-2.5 px-3 text-right">Action</th>
+        </tr>`;
+        const rows = Object.entries(pf.holdings).map(([sym, h]) => {
+          const live = DATA.stocks.find(x => x.symbol === sym);
+          const ltp = live ? live.price : h.avg;
+          const cost = h.avg * h.qty;
+          const val = ltp * h.qty;
+          const pnl = val - cost;
+          inv += cost; curVal += val;
+          return `
+            <tr class="hover:bg-[var(--content)] cursor-pointer" onclick="openModal('${sym}')">
+              <td class="py-2.5 px-3"><div class="font-semibold text-xs sm:text-sm">${h.name}</div><div class="text-xs text-[var(--muted-foreground)]">${sym}</div></td>
+              <td class="py-2.5 px-3 text-right tabular-nums text-xs">${h.qty}</td>
+              <td class="py-2.5 px-3 text-right tabular-nums text-xs">₹${h.avg.toFixed(2)}</td>
+              <td class="py-2.5 px-3 text-right tabular-nums text-xs font-semibold">₹${ltp.toFixed(2)}</td>
+              <td class="py-2.5 px-3 text-right tabular-nums text-xs font-bold ${pctCls(pnl)}">${fmtINR(pnl)} (${fmtPct(cost ? pnl/cost*100 : 0)})</td>
+              <td class="py-2.5 px-3 text-right"><button class="px-2 py-1 rounded text-xs font-semibold bg-[var(--content)] border border-[var(--border)] cursor-pointer">Manage</button></td>
+            </tr>`;
+        }).join('');
+        const totPnl = curVal - inv;
+        document.getElementById('pf-k1-lbl').textContent = 'Practice Cash Left';
+        document.getElementById('pf-k1-val').textContent = fmtINR(pf.cash, 0);
+        document.getElementById('pf-k2-lbl').textContent = 'Invested Value';
+        document.getElementById('pf-k2-val').textContent = fmtINR(inv, 0);
+        document.getElementById('pf-k3-lbl').textContent = 'Live Value';
+        const k3 = document.getElementById('pf-k3-val');
+        k3.textContent = fmtINR(curVal, 0);
+        k3.className = 'text-lg sm:text-xl font-bold tabular-nums mt-0.5';
+        document.getElementById('pf-k4-lbl').textContent = 'Practice P&L';
+        const k4 = document.getElementById('pf-k4-val');
+        k4.textContent = `${totPnl >= 0 ? '+' : ''}${fmtINR(totPnl, 0)}`;
+        k4.className = `text-lg sm:text-xl font-bold tabular-nums mt-0.5 ${pctCls(totPnl)}`;
+        tbody.innerHTML = rows || `<tr><td colspan="6" class="py-6 text-center text-xs text-[var(--muted-foreground)]">No practice trades yet. Click any stock in Entry &amp; Exit Signals to practice risk-free.</td></tr>`;
+      }
 
       document.getElementById('watchlist-box').innerHTML = pf.watchlist.length ? pf.watchlist.map(sym => {
         const s = DATA.stocks.find(x => x.symbol === sym);
@@ -1194,20 +1533,26 @@
 
       document.getElementById('history-box').innerHTML = pf.history.length ? pf.history.map(h => `
         <div class="py-2 flex items-center justify-between text-xs">
-          <div><strong class="${h.side === 'BUY' ? 'text-[var(--success)]' : 'text-[var(--error)]'}">${h.side}</strong> ${h.qty} × ${h.name}<div class="text-[var(--muted-foreground)]">${h.ts}</div></div>
+          <div><strong class="${h.side.includes('SELL') ? 'text-[var(--error)]' : 'text-[var(--success)]'}">${h.side}</strong> ${h.qty} × ${h.name}<div class="text-[var(--muted-foreground)]">${h.ts}</div></div>
           <div class="tabular-nums font-semibold">@ ₹${h.price.toFixed(2)}</div>
         </div>
-      `).join('') : `<div class="py-4 text-xs text-[var(--muted-foreground)]">No orders executed yet.</div>`;
+      `).join('') : `<div class="py-4 text-xs text-[var(--muted-foreground)]">No activity logged yet.</div>`;
     }
 
     // INIT
+    updateLiveMarketClock();
+    setInterval(updateLiveMarketClock, 30000);
+    setInterval(() => refreshLiveJson(false), 60000);
+    populateRealSymbolDropdown();
     savePortfolio();
+    saveRealHoldings();
     renderExplore();
     renderSignals();
     renderMFs();
     renderBonds();
     renderPlaybookAndRoadmap();
     updateCalc();
+    setPortfolioMode('real');
     switchTab('explore');
   </script>
 </body>
