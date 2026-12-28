@@ -1,48 +1,48 @@
 # Groww-Style Daily Wealth, Signals, Mutual Fund & Bond Report
-**Updated:** 28 Dec 2026, 03:22 PM IST | **Market Mood:** NEUTRAL — Ideal Staggered Buying | **RBI Repo Rate:** 6.0%
+**Updated:** 28 Dec 2026, 03:34 PM IST | **Market Mood:** NEUTRAL — Ideal Staggered Buying | **RBI Repo Rate:** 6.0%
 
 > Educational research & automated signal report only — NOT SEBI-registered investment advice.
 
 ## 1. Benchmark Indices
 | Index | Price | 1D % | RSI(14) | Support | Resistance | Signal |
 | :--- | ---: | ---: | ---: | ---: | ---: | :--- |
-| NIFTY 50 | 25,355.45 | +0.30% | 48.0 | 25,024.15 | 26,150.55 | **BUY / ACCUMULATE** |
-| SENSEX | 82,466.45 | +0.35% | 48.1 | 81,196.35 | 85,230.97 | **BUY / ACCUMULATE** |
-| BANK NIFTY | 63,362.40 | +0.61% | 54.7 | 61,360.09 | 64,843.45 | **STRONG BUY** |
-| NIFTY IT | 31,760.25 | +0.56% | 41.7 | 31,397.00 | 35,322.00 | **HOLD / WATCH** |
+| NIFTY 50 | 25,352.00 | +0.28% | 47.9 | 25,024.01 | 26,150.55 | **BUY / ACCUMULATE** |
+| SENSEX | 82,179.20 | +0.00% | 45.8 | 81,185.08 | 85,230.97 | **BUY / ACCUMULATE** |
+| BANK NIFTY | 63,344.60 | +0.58% | 54.6 | 61,359.39 | 64,843.45 | **STRONG BUY** |
+| NIFTY IT | 31,762.45 | +0.57% | 41.7 | 31,397.00 | 35,322.00 | **HOLD / WATCH** |
 
 ## 2. Short-Term Swing Picks (2 Weeks – 3 Months)
 | Asset | Price | Signal | Entry Zone | Target 1 | Target 2 | Stop-Loss | R:R | RSI |
 | :--- | ---: | :--- | :--- | ---: | ---: | ---: | ---: | ---: |
-| **Sun Pharma** (`SUNPHARMA.NS`) | ₹2,150.40 | HOLD / WATCH | ₹2,116–₹2,161 | ₹2,259 (+5.0%) | ₹2,360 | ₹2,064 (-4.0%) | 1:1.25 | 71.3 |
-| **ICICI Bank** (`ICICIBANK.NS`) | ₹1,651.30 | STRONG BUY | ₹1,627–₹1,659 | ₹1,727 (+4.6%) | ₹1,805 | ₹1,591 (-3.7%) | 1:1.25 | 57.0 |
-| **Larsen & Toubro** (`LT.NS`) | ₹4,220.00 | STRONG BUY | ₹4,162–₹4,238 | ₹4,401 (+4.3%) | ₹4,600 | ₹4,075 (-3.4%) | 1:1.25 | 54.7 |
+| **Sun Pharma** (`SUNPHARMA.NS`) | ₹2,145.00 | HOLD / WATCH | ₹2,110–₹2,156 | ₹2,253 (+5.0%) | ₹2,355 | ₹2,058 (-4.0%) | 1:1.25 | 70.9 |
+| **ICICI Bank** (`ICICIBANK.NS`) | ₹1,649.50 | STRONG BUY | ₹1,625–₹1,657 | ₹1,725 (+4.6%) | ₹1,803 | ₹1,589 (-3.7%) | 1:1.25 | 56.6 |
+| **Larsen & Toubro** (`LT.NS`) | ₹4,219.90 | STRONG BUY | ₹4,162–₹4,238 | ₹4,401 (+4.3%) | ₹4,599 | ₹4,075 (-3.4%) | 1:1.25 | 54.7 |
 | **State Bank of India** (`SBIN.NS`) | ₹1,099.80 | BUY / ACCUMULATE | ₹1,081–₹1,106 | ₹1,170 (+6.4%) | ₹1,222 | ₹1,053 (-4.3%) | 1:1.49 | 50.6 |
-| **Tata Steel** (`TATASTEEL.NS`) | ₹158.02 | EXIT / AVOID | ₹157–₹159 | ₹192 (+21.5%) | ₹201 | ₹152 (-4.1%) | 1:5.29 | 34.9 |
-| **Reliance Industries** (`RELIANCE.NS`) | ₹1,229.40 | WAIT / OVERSOLD | ₹1,219–₹1,235 | ₹1,391 (+13.1%) | ₹1,454 | ₹1,182 (-3.9%) | 1:3.4 | 30.3 |
-| **Infosys** (`INFY.NS`) | ₹1,089.90 | EXIT / AVOID | ₹1,079–₹1,098 | ₹1,262 (+15.7%) | ₹1,318 | ₹1,026 (-5.8%) | 1:2.7 | 39.8 |
+| **Tata Steel** (`TATASTEEL.NS`) | ₹158.15 | EXIT / AVOID | ₹157–₹159 | ₹192 (+21.4%) | ₹201 | ₹152 (-4.1%) | 1:5.27 | 35.1 |
+| **Reliance Industries** (`RELIANCE.NS`) | ₹1,228.20 | WAIT / OVERSOLD | ₹1,219–₹1,234 | ₹1,391 (+13.3%) | ₹1,454 | ₹1,181 (-3.9%) | 1:3.42 | 29.8 |
+| **Infosys** (`INFY.NS`) | ₹1,088.80 | EXIT / AVOID | ₹1,079–₹1,097 | ₹1,262 (+15.9%) | ₹1,318 | ₹1,025 (-5.8%) | 1:2.72 | 39.5 |
 
 ## 3. Medium-Term Growth Picks (6 – 24 Months)
 | Asset | Price | Signal | Entry Zone | Target 1 | Target 2 | Stop-Loss | R:R | RSI |
 | :--- | ---: | :--- | :--- | ---: | ---: | ---: | ---: | ---: |
-| **HDFC Bank** (`HDFCBANK.NS`) | ₹858.95 | STRONG BUY | ₹821–₹865 | ₹1,057 (+23.0%) | ₹1,188 | ₹770 (-10.4%) | 1:2.22 | 55.8 |
-| **Mahindra & Mahindra** (`M&M.NS`) | ₹3,439.90 | BUY / ACCUMULATE | ₹3,304–₹3,470 | ₹4,032 (+17.2%) | ₹4,531 | ₹3,111 (-9.6%) | 1:1.8 | 53.1 |
-| **ITC Ltd** (`ITC.NS`) | ₹296.00 | HOLD / WATCH | ₹285–₹298 | ₹430 (+45.3%) | ₹483 | ₹272 (-8.2%) | 1:5.51 | 47.5 |
-| **Nippon Gold BeES ETF** (`GOLDBEES.NS`) | ₹102.11 | EXIT / AVOID | ₹100–₹103 | ₹156 (+52.3%) | ₹175 | ₹95 (-6.7%) | 1:7.81 | 39.2 |
-| **Tata Consultancy Services** (`TCS.NS`) | ₹2,479.10 | EXIT / AVOID | ₹2,357–₹2,506 | ₹3,518 (+41.9%) | ₹3,953 | ₹2,208 (-10.9%) | 1:3.82 | 44.6 |
-| **NTPC** (`NTPC.NS`) | ₹316.80 | EXIT / AVOID | ₹305–₹319 | ₹435 (+37.4%) | ₹489 | ₹291 (-8.1%) | 1:4.61 | 46.3 |
-| **Bharti Airtel** (`BHARTIARTL.NS`) | ₹1,940.00 | EXIT / AVOID | ₹1,864–₹1,957 | ₹2,282 (+17.6%) | ₹2,564 | ₹1,772 (-8.7%) | 1:2.03 | 35.0 |
+| **HDFC Bank** (`HDFCBANK.NS`) | ₹858.75 | STRONG BUY | ₹821–₹865 | ₹1,057 (+23.1%) | ₹1,188 | ₹770 (-10.3%) | 1:2.23 | 55.7 |
+| **Mahindra & Mahindra** (`M&M.NS`) | ₹3,438.70 | BUY / ACCUMULATE | ₹3,303–₹3,469 | ₹4,032 (+17.2%) | ₹4,531 | ₹3,111 (-9.5%) | 1:1.81 | 53.0 |
+| **ITC Ltd** (`ITC.NS`) | ₹295.95 | HOLD / WATCH | ₹285–₹298 | ₹430 (+45.3%) | ₹483 | ₹272 (-8.2%) | 1:5.51 | 47.5 |
+| **Bharti Airtel** (`BHARTIARTL.NS`) | ₹1,941.80 | HOLD / WATCH | ₹1,866–₹1,959 | ₹2,282 (+17.5%) | ₹2,564 | ₹1,773 (-8.7%) | 1:2.02 | 35.4 |
+| **Nippon Gold BeES ETF** (`GOLDBEES.NS`) | ₹102.19 | EXIT / AVOID | ₹100–₹103 | ₹156 (+52.2%) | ₹175 | ₹95 (-6.7%) | 1:7.8 | 39.4 |
+| **Tata Consultancy Services** (`TCS.NS`) | ₹2,480.50 | EXIT / AVOID | ₹2,358–₹2,508 | ₹3,518 (+41.8%) | ₹3,953 | ₹2,209 (-10.9%) | 1:3.82 | 44.8 |
+| **NTPC** (`NTPC.NS`) | ₹317.50 | EXIT / AVOID | ₹306–₹320 | ₹435 (+37.0%) | ₹489 | ₹292 (-8.1%) | 1:4.58 | 47.2 |
 
 ## 4. Long-Term Wealth Compounders (3 – 10+ Years)
 | Asset | Price | Signal | Entry Zone | Target 1 | Target 2 | Stop-Loss | R:R | RSI |
 | :--- | ---: | :--- | :--- | ---: | ---: | ---: | ---: | ---: |
-| **Titan Company** (`TITAN.NS`) | ₹4,786.30 | STRONG BUY | ₹4,547–₹4,834 | ₹6,605 (+38.0%) | ₹8,376 | ₹3,991 (-16.6%) | 1:2.29 | 53.7 |
-| **Bajaj Finance** (`BAJFINANCE.NS`) | ₹1,084.00 | STRONG BUY | ₹1,030–₹1,095 | ₹1,496 (+38.0%) | ₹1,897 | ₹892 (-17.7%) | 1:2.15 | 51.8 |
-| **Nippon Nifty 50 BeES** (`NIFTYBEES.NS`) | ₹289.08 | BUY / ACCUMULATE | ₹275–₹292 | ₹399 (+38.0%) | ₹506 | ₹244 (-15.6%) | 1:2.43 | 48.5 |
-| **Nippon Nifty Next 50 BeES** (`JUNIORBEES.NS`) | ₹774.42 | HOLD / WATCH | ₹736–₹782 | ₹1,069 (+38.0%) | ₹1,355 | ₹674 (-12.9%) | 1:2.94 | 40.4 |
-| **Nippon Liquid BeES ETF** (`LIQUIDBEES.NS`) | ₹1,000.01 | CASH PARKING | ₹999–₹1,001 | ₹1,000 (-0.0%) | ₹1,000 | ₹995 (-0.5%) | 1:1.0 | 58.1 |
-| **Asian Paints** (`ASIANPAINT.NS`) | ₹2,469.50 | EXIT / AVOID | ₹2,346–₹2,494 | ₹3,408 (+38.0%) | ₹4,322 | ₹2,227 (-9.8%) | 1:3.87 | 40.5 |
-| **Nippon Midcap 150 BeES** (`MID150BEES.NS`) | ₹230.97 | EXIT / AVOID | ₹219–₹233 | ₹319 (+38.0%) | ₹404 | ₹206 (-10.7%) | 1:3.54 | 37.6 |
+| **Titan Company** (`TITAN.NS`) | ₹4,785.50 | STRONG BUY | ₹4,546–₹4,833 | ₹6,604 (+38.0%) | ₹8,375 | ₹3,991 (-16.6%) | 1:2.29 | 53.6 |
+| **Bajaj Finance** (`BAJFINANCE.NS`) | ₹1,084.40 | STRONG BUY | ₹1,030–₹1,095 | ₹1,496 (+38.0%) | ₹1,898 | ₹892 (-17.7%) | 1:2.15 | 51.9 |
+| **Nippon Nifty 50 BeES** (`NIFTYBEES.NS`) | ₹289.20 | BUY / ACCUMULATE | ₹275–₹292 | ₹399 (+38.0%) | ₹506 | ₹244 (-15.7%) | 1:2.43 | 48.7 |
+| **Nippon Nifty Next 50 BeES** (`JUNIORBEES.NS`) | ₹774.75 | HOLD / WATCH | ₹736–₹782 | ₹1,069 (+38.0%) | ₹1,356 | ₹674 (-13.0%) | 1:2.93 | 40.6 |
+| **Nippon Liquid BeES ETF** (`LIQUIDBEES.NS`) | ₹999.99 | CASH PARKING | ₹999–₹1,001 | ₹1,000 (+0.0%) | ₹1,000 | ₹995 (-0.5%) | 1:1.0 | 47.7 |
+| **Asian Paints** (`ASIANPAINT.NS`) | ₹2,470.70 | EXIT / AVOID | ₹2,347–₹2,495 | ₹3,410 (+38.0%) | ₹4,324 | ₹2,227 (-9.9%) | 1:3.85 | 40.6 |
+| **Nippon Midcap 150 BeES** (`MID150BEES.NS`) | ₹230.84 | EXIT / AVOID | ₹219–₹233 | ₹319 (+38.0%) | ₹404 | ₹206 (-10.7%) | 1:3.55 | 37.3 |
 
 ## 5. Top Mutual Funds (Live AMFI Direct-Growth NAVs)
 | Fund | Category | Horizon | Tax Type | NAV | 1M % | 6M % | 1Y % | 3Y CAGR | 5Y CAGR |
