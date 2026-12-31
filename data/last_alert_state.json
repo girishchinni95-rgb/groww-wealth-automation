@@ -1,10 +1,10 @@
 {
-  "updated_ist": "31 Dec 2026, 12:43 PM IST",
+  "updated_ist": "31 Dec 2026, 01:48 PM IST",
   "signals": {
     "TRENT.NS": "STRONG BUY",
     "SUNPHARMA.NS": "STRONG BUY",
     "BAJFINANCE.NS": "STRONG BUY",
-    "ETERNAL.NS": "STRONG BUY",
+    "ETERNAL.NS": "BUY / ACCUMULATE",
     "TCS.NS": "BUY / ACCUMULATE",
     "HDFCBANK.NS": "BUY / ACCUMULATE",
     "NIFTYBEES.NS": "BUY / ACCUMULATE",
@@ -23,9 +23,9 @@
     "MID150BEES.NS": "WAIT / OVERSOLD",
     "RELIANCE.NS": "WAIT / OVERSOLD",
     "NTPC.NS": "EXIT / AVOID",
+    "ASIANPAINT.NS": "EXIT / AVOID",
     "BEL.NS": "EXIT / AVOID",
     "TATASTEEL.NS": "EXIT / AVOID",
-    "ASIANPAINT.NS": "EXIT / AVOID",
     "INFY.NS": "EXIT / AVOID"
   }
 }
