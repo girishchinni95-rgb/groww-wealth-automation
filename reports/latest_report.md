@@ -1,5 +1,5 @@
 # Groww-Style Daily Wealth, Signals, Mutual Fund & Bond Report
-**Updated:** 01 Jan 2027, 03:58 PM IST | **Market Mood:** NEUTRAL — Ideal Staggered Buying | **RBI Repo Rate:** 6.0%
+**Updated:** 01 Jan 2027, 04:43 PM IST | **Market Mood:** NEUTRAL — Ideal Staggered Buying | **RBI Repo Rate:** 6.0%
 
 > Educational research & automated signal report only — NOT SEBI-registered investment advice.
 
@@ -7,7 +7,7 @@
 | Index | Price | 1D % | RSI(14) | Support | Resistance | Signal |
 | :--- | ---: | ---: | ---: | ---: | ---: | :--- |
 | NIFTY 50 | 25,275.50 | -0.14% | 47.2 | 25,027.25 | 26,142.05 | **BUY / ACCUMULATE** |
-| SENSEX | 82,228.83 | -0.02% | 47.4 | 81,325.20 | 85,230.97 | **BUY / ACCUMULATE** |
+| SENSEX | 82,154.55 | -0.12% | 46.9 | 81,322.29 | 85,230.97 | **BUY / ACCUMULATE** |
 | BANK NIFTY | 62,838.00 | -0.19% | 50.5 | 61,577.90 | 64,843.45 | **BUY / ACCUMULATE** |
 | NIFTY IT | 31,888.05 | -0.65% | 43.8 | 31,397.00 | 35,322.00 | **HOLD / WATCH** |
 | INDIA VIX | 13.37 | -0.04% | 40.0 | 12.47 | 18.46 | **EXIT / AVOID** |
